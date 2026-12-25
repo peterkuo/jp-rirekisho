@@ -72,3 +72,9 @@ node ../webapp-kit/tools/stability-smoke.mjs jp-rirekisho
   ```
 - **公開清單投遞備註**：請 `webApps` 公關窗口將本筆收錄標記為 `(A)` 類硬地區限定 `data-region="JP"` 與 `data-beta`。
 - **實機待測**：iOS Safari / Android Chrome 實機列印 PDF（AirPrint / Save as PDF）與「加入主畫面」圖示名稱待實機確認；通過 5 角色黑盒假人驗貨（Persona QA）並經使用者拍板後再移除 `Beta` 標記。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/jp-rirekisho](https://github.com/peterkuo/jp-rirekisho)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/jp-rirekisho/](https://peterkuo.github.io/jp-rirekisho/)（`main` / `/` 已啟用）
+- **交付版本**：`v001`（程式提交 `6583ec143634b99132c21c26e663dc8d75892bd0`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
