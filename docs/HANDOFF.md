@@ -59,5 +59,16 @@ node ../webapp-kit/tools/stability-smoke.mjs jp-rirekisho
 
 ## 已知限制與下一步
 
-- iOS Safari / Android Chrome 實機列印 PDF（AirPrint / Save as PDF）與「加入主畫面」圖示名稱待實機確認。
-- 待通過 5 角色黑盒假人驗貨（Persona QA）並經使用者拍板後再移除 `Beta` 標記。
+- **建倉節流冷卻中（2026-12-25T13:44Z）**：共用庫 `gh-throttle.mjs` 記錄到 `secondary rate limit on iching-coins`，全域建倉冷卻至 `2026-12-25T14:09:07.732Z`（台灣時間約 22:09）。依規則保留乾淨本機 `main` 提交，不無限重試。
+- **冷卻結束後一鍵補推與投遞 `webApps` 佇列指令**：
+  ```powershell
+  Set-Location C:\projects\webApp\jp-rirekisho
+  node ..\webapp-kit\tools\gh-throttle.mjs acquire --wait 90 --owner jp-rirekisho-pub
+  gh repo create peterkuo/jp-rirekisho --public --source . --remote origin --description "Offline zero-upload Japanese JIS A4/B5 resume builder with auto Wareki education timeline calculator and clean PDF print." --homepage "https://peterkuo.github.io/jp-rirekisho/"
+  git push -u origin main
+  gh api -X POST repos/peterkuo/jp-rirekisho/pages -f "source[branch]=main" -f "source[path]=/"
+  Set-Location C:\projects\webApp\webapp-kit
+  node tools/publish-app.mjs jp-rirekisho --publish --queue
+  ```
+- **公開清單投遞備註**：請 `webApps` 公關窗口將本筆收錄標記為 `(A)` 類硬地區限定 `data-region="JP"` 與 `data-beta`。
+- **實機待測**：iOS Safari / Android Chrome 實機列印 PDF（AirPrint / Save as PDF）與「加入主畫面」圖示名稱待實機確認；通過 5 角色黑盒假人驗貨（Persona QA）並經使用者拍板後再移除 `Beta` 標記。
