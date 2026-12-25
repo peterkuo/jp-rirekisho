@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Offline zero-upload Japanese JIS A4/B5 resume builder with automatic Western-to-Wareki education timeline calculator, local 30x40mm photo cropper, and clean PDF print.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="JIS Resume (Japan) — Offline Zero-Upload Rirekisho">
+  <meta property="og:description" content="Build and print a standard Japanese JIS A4/B5 resume offline with automatic Wareki (Reiwa/Heisei/Showa) education timeline calculation. Zero signup, zero upload.">
+  <title>JIS Resume (Japan)</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./wareki.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+  <style id="printPageStyle">@page { size: A4 portrait; margin: 10mm; }</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorText">An unexpected error occurred.</span>
+    <button id="errorReset" type="button">Reset &amp; Reload</button>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar no-print">
+      <div class="brand">
+        <strong data-text="appTitle">JIS Resume (Japan)</strong>
+        <span class="version-line" dir="ltr">
+          <small id="version"></small><small class="beta-tag"> · Beta</small><small class="byline"> by TaiOne</small>
+        </span>
+      </div>
+      <div class="topbar-controls">
+        <span class="region-pill" data-text="regionBadge">Japan Standard (JP)</span>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="toolbar no-print" role="region" aria-label="Document Controls">
+      <div class="toolbar-group">
+        <div class="segmented" role="group" aria-label="Paper size">
+          <button id="paperA4" type="button" class="seg-btn active" aria-pressed="true">A4</button>
+          <button id="paperB5" type="button" class="seg-btn" aria-pressed="false">B5</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Era mode">
+          <button id="eraWareki" type="button" class="seg-btn active" data-text="eraWareki" aria-pressed="true">和暦</button>
+          <button id="eraSeireki" type="button" class="seg-btn" data-text="eraSeireki" aria-pressed="false">西暦</button>
+        </div>
+      </div>
+
+      <div class="mobile-tabs segmented" role="tablist" aria-label="View mode">
+        <button id="tabEdit" type="button" role="tab" class="seg-btn active" aria-selected="true" data-text="tabEdit">Edit &amp; Wareki</button>
+        <button id="tabPreview" type="button" role="tab" class="seg-btn" aria-selected="false" data-text="tabPreview">Preview</button>
+      </div>
+
+      <div class="toolbar-actions">
+        <button id="loadSample" type="button" class="btn-secondary" data-text="sample">Load Sample</button>
+        <button id="clearAll" type="button" class="btn-ghost" data-text="clear">Clear</button>
+        <button id="printResume" type="button" class="btn-primary">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+          <span data-text="printBtn">Print / Save PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <main class="workspace" id="workspace" data-view="edit">
+      <section class="editor-pane no-print" id="editorPane" aria-label="Resume Editor">
+        <div class="privacy-strip">
+          <svg class="strip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5.25 3.4 10.15 8 11.5 4.6-1.35 8-6.25 8-11.5V5l-8-3z"/></svg>
+          <span data-text="privacyTag">100% Local · Zero Upload</span>
+        </div>
+
+        <details class="card" open>
+          <summary class="card-title" data-text="secBasic">Basic Info &amp; ID Photo</summary>
+          <div class="card-body">
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblResumeDate">Document Date</span>
+                <div class="inline-input">
+                  <input id="resumeDate" type="date">
+                  <button id="btnToday" type="button" class="btn-mini" data-text="btnToday">Today</button>
+                </div>
+              </label>
+              <label class="field">
+                <span data-text="lblGender">Gender (Optional)</span>
+                <select id="gender">
+                  <option value="" data-text="optGenderNone">Unspecified (MHLW Standard)</option>
+                  <option value="男" data-text="optGenderMale">Male (男)</option>
+                  <option value="女" data-text="optGenderFemale">Female (女)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblFurigana">Furigana</span>
+                <input id="furigana" type="text" autocomplete="off" placeholder="やまだ たろう">
+              </label>
+              <label class="field">
+                <span data-text="lblFullName">Full Name</span>
+                <input id="fullName" type="text" autocomplete="off" placeholder="山田 太郎">
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblBirthDate">Date of Birth</span>
+                <input id="birthDate" type="date">
+              </label>
+              <div class="field">
+                <span class="field-label-spacer">&nbsp;</span>
+                <output id="birthSummary" class="mono-pill" aria-live="polite">—</output>
+              </div>
+            </div>
+
+            <div class="photo-box-editor">
+              <div class="photo-meta">
+                <span class="field-label" data-text="lblPhoto">ID Photo (30×40mm · Browser-only)</span>
+                <p class="hint" data-text="photoHint">Cropped to 3:4 inside your browser only. Never uploaded to any server.</p>
+                <div class="photo-actions">
+                  <label class="btn-secondary file-btn" for="photoInput">
+                    <span data-text="btnChoosePhoto">Select Photo</span>
+                  </label>
+                  <input id="photoInput" type="file" accept="image/*" hidden>
+                  <select id="photoCrop" aria-label="Framing">
+                    <option value="center" data-text="optCropCenter">Center</option>
+                    <option value="top" data-text="optCropTop">Top (Headroom)</option>
+                  </select>
+                  <button id="removePhoto" type="button" class="btn-ghost" data-text="btnRemovePhoto" hidden>Remove</button>
+                </div>
+              </div>
+              <div class="photo-thumb" id="editorPhotoThumb">
+                <img id="editorPhotoImg" alt="ID Photo Preview" hidden>
+                <span id="editorPhotoPlaceholder">30×40</span>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label class="field field-narrow">
+                <span data-text="lblPostal">Postal Code (〒)</span>
+                <input id="postalCode" type="text" inputmode="numeric" autocomplete="off" placeholder="150-0001">
+              </label>
+              <label class="field">
+                <span data-text="lblAddrFuri">Address Furigana</span>
+                <input id="addressFurigana" type="text" autocomplete="off" placeholder="とうきょうとしぶやくじんぐうまえ">
+              </label>
+            </div>
+
+            <label class="field">
+              <span data-text="lblAddress">Current Address</span>
+              <input id="address" type="text" autocomplete="off" placeholder="東京都渋谷区神宮前1-2-3 〇〇マンション101">
+            </label>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblPhone">Phone</span>
+                <input id="phone" type="tel" autocomplete="off" placeholder="090-1234-5678">
+              </label>
+              <label class="field">
+                <span data-text="lblEmail">Email</span>
+                <input id="email" type="email" autocomplete="off" placeholder="taro.yamada@example.jp">
+              </label>
+            </div>
+
+            <label class="check-row">
+              <input id="sameContact" type="checkbox" checked>
+              <span data-text="lblSameContact">Emergency / Contact address same as above</span>
+            </label>
+
+            <div id="contactFields" class="sub-box" hidden>
+              <div class="field-row">
+                <label class="field field-narrow">
+                  <span data-text="lblContactPostal">Contact Postal Code</span>
+                  <input id="contactPostal" type="text" inputmode="numeric" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span data-text="lblContactFuri">Contact Furigana</span>
+                  <input id="contactFurigana" type="text" autocomplete="off">
+                </label>
+              </div>
+              <label class="field">
+                <span data-text="lblContactAddr">Contact Address</span>
+                <input id="contactAddress" type="text" autocomplete="off">
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblContactPhone">Contact Phone</span>
+                  <input id="contactPhone" type="tel" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span data-text="lblContactEmail">Contact Email</span>
+                  <input id="contactEmail" type="email" autocomplete="off">
+                </label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card" open>
+          <summary class="card-title" data-text="secEduWork">Education &amp; Work (Auto Wareki)</summary>
+          <div class="card-body">
+            <div class="calc-box">
+              <div class="calc-header">
+                <strong data-text="calcTitle">Auto Education Timeline</strong>
+                <span id="cohortBadge" class="cohort-badge"></span>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblEduLevel">Highest Education</span>
+                  <select id="eduLevel">
+                    <option value="highschool" data-text="optHigh">High School</option>
+                    <option value="vocational" data-text="optVocational">Vocational College (2 yr)</option>
+                    <option value="junior_college" data-text="optJunior">Junior College (2 yr)</option>
+                    <option value="university" selected data-text="optUniv">University (4 yr)</option>
+                    <option value="masters" data-text="optMasters">Graduate Master's</option>
+                  </select>
+                </label>
+                <label class="field field-narrow">
+                  <span data-text="lblRonin">Gap / Repeat Years</span>
+                  <select id="roninYears">
+                    <option value="0" data-text="optRonin0">0 yr</option>
+                    <option value="1" data-text="optRonin1">+1 yr</option>
+                    <option value="2" data-text="optRonin2">+2 yr</option>
+                  </select>
+                </label>
+              </div>
+              <div class="calc-footer">
+                <label class="check-row">
+                  <input id="includeElementary" type="checkbox">
+                  <span data-text="lblIncludeElem">Include Elementary School</span>
+                </label>
+                <button id="btnCalcEdu" type="button" class="btn-secondary" data-text="btnCalcEdu">Generate Education Rows</button>
+              </div>
+              <p id="calcPreviewText" class="hint mono-hint"></p>
+            </div>
+
+            <div class="list-section">
+              <div class="list-head">
+                <strong data-text="eduHeading">Education</strong>
+                <button id="btnAddEdu" type="button" class="btn-mini" data-text="btnAddEdu">+ Add Education</button>
+              </div>
+              <div id="eduRows" class="entry-rows"></div>
+            </div>
+
+            <div class="list-section">
+              <div class="list-head">
+                <strong data-text="workHeading">Work History</strong>
+                <div class="chip-row">
+                  <button id="btnWorkNone" type="button" class="btn-mini" data-text="btnWorkNone">None</button>
+                  <button id="btnWorkCurrent" type="button" class="btn-mini" data-text="btnWorkCurrent">Present</button>
+                  <button id="btnAddWork" type="button" class="btn-mini" data-text="btnAddWork">+ Add Work</button>
+                </div>
+              </div>
+              <div id="workRows" class="entry-rows"></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary class="card-title" data-text="secLicenses">Licenses &amp; Certifications</summary>
+          <div class="card-body">
+            <div class="list-head">
+              <div class="chip-row">
+                <button id="btnLicDrive" type="button" class="btn-mini" data-preset="普通自動車第一種運転免許 取得">普通自動車免許</button>
+                <button id="btnLicToeic" type="button" class="btn-mini" data-preset="TOEIC 公開テスト 〇〇〇点 取得">TOEIC</button>
+                <button id="btnLicJlpt" type="button" class="btn-mini" data-preset="日本語能力試験 N1 合格">JLPT N1</button>
+              </div>
+              <button id="btnAddLicense" type="button" class="btn-mini" data-text="btnAddLicense">+ Add License</button>
+            </div>
+            <div id="licenseRows" class="entry-rows"></div>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary class="card-title" data-text="secPrWishes">Motivation, Self-PR &amp; Wishes</summary>
+          <div class="card-body">
+            <label class="field">
+              <span data-text="lblMotivation">Motivation, Special Skills &amp; Self-PR</span>
+              <textarea id="motivation" rows="5"></textarea>
+            </label>
+
+            <div class="field">
+              <div class="list-head">
+                <span class="field-label" data-text="lblWishes">Applicant Wishes</span>
+                <button id="btnWishDefault" type="button" class="btn-mini" data-text="btnWishDefault">Standard Phrase</button>
+              </div>
+              <textarea id="wishes" rows="3"></textarea>
+            </div>
+
+            <label class="check-row">
+              <input id="showExtraBoxes" type="checkbox">
+              <span data-text="lblShowExtra">Show Commute &amp; Dependents (Classic JIS)</span>
+            </label>
+
+            <div id="extraFields" class="sub-box" hidden>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblCommute">Commute Time</span>
+                  <input id="commuteTime" type="text" placeholder="約 0 時間 45 分">
+                </label>
+                <label class="field field-narrow">
+                  <span data-text="lblDependents">Dependents</span>
+                  <input id="dependents" type="number" min="0" max="20" placeholder="0">
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblSpouse">Spouse</span>
+                  <select id="spouse">
+                    <option value="" data-text="optUnset">Unspecified</option>
+                    <option value="有" data-text="optYes">Yes</option>
+                    <option value="無" data-text="optNo">No</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-text="lblSpouseDep">Spouse Dependency</span>
+                  <select id="spouseDependent">
+                    <option value="" data-text="optUnset">Unspecified</option>
+                    <option value="有" data-text="optYes">Yes</option>
+                    <option value="無" data-text="optNo">No</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="preview-pane" id="previewPane" aria-label="JIS Resume Print Preview">
+        <div class="sheet-wrap" id="sheetWrap" data-paper="A4">
+          <article class="jis-sheet" id="sheet1" aria-label="Page 1"></article>
+          <article class="jis-sheet" id="sheet2" aria-label="Page 2"></article>
+        </div>
+
+        <aside class="disclaimer-box no-print" aria-label="Disclaimer">
+          <strong data-text="disclaimerTitle">Disclaimer &amp; Official Standards</strong>
+          <p data-text="disclaimerBody"></p>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden>
+    <span id="toastMsg"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+  </div>
+
+  <dialog aria-labelledby="guide" class="no-print">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-share">
+      <button id="shareTool" type="button" class="btn-secondary full-width">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+        <span data-text="shareBtn">Share this tool</span>
+      </button>
+    </div>
+
+    <div class="help-sections">
+      <p data-html="helpIntro"></p>
+      <p data-html="helpWareki"></p>
+      <p data-html="helpPrint"></p>
+      <p data-html="helpRegion"></p>
+    </div>
+
+    <div class="help-disclaimer">
+      <h3 data-text="disclaimerTitle">Disclaimer</h3>
+      <p data-text="disclaimerBody"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="jp-rirekisho.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=jp-rirekisho&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
