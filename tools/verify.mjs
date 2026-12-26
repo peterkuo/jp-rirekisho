@@ -381,3 +381,21 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('v002 review fixes: print unclipped, photo recrop, authentic JP sheet, safe clear', () => {
+  const css = read('style.css');
+  const printBlock = css.slice(css.indexOf('@media print'));
+  assert.match(printBlock, /aspect-ratio:\s*auto/);
+  assert.match(printBlock, /overflow:\s*visible/);
+  const app = read('app.js');
+  assert.match(app, /rawPhotoImage/);
+  assert.match(app, /cropAndSavePhoto/);
+  assert.match(app, /formatHeaderDate\(state\.resumeDate,\s*state\.era,\s*'ja'\)/);
+  assert.match(app, /formatBirthWareki\(state\.birthDate,\s*state\.era,\s*'ja'\)/);
+  assert.match(app, /clearConfirming/);
+  const html = read('index.html');
+  assert.doesNotMatch(html, /class="region-pill"/);
+  assert.match(html, /class="mobile-bottom-bar/);
+  assert.match(html, /id="overflowAlert"/);
+  assert.match(html, /id="toast"[^>]*popover="manual"/);
+});

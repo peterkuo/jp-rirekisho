@@ -114,39 +114,38 @@ function calcEducationTimeline(options = {}) {
   const cohortYear = isHayaumare ? b.y - 1 : b.y;
 
   const items = [];
-  const push = (year, month, ja, en) => {
+  const push = (year, month, ja) => {
     const w = toWareki(year, month, month === 4 ? 1 : 25);
     items.push({
       year: String(year),
       month: String(month),
       wareki: w ? w.label : String(year),
-      textJa: ja,
-      textEn: en
+      textJa: ja
     });
   };
 
   if (includeElementary) {
-    push(cohortYear + 7, 4, '〇〇市立〇〇小学校 入学', 'Entered Elementary School');
-    push(cohortYear + 13, 3, '〇〇市立〇〇小学校 卒業', 'Graduated from Elementary School');
-    push(cohortYear + 13, 4, '〇〇市立〇〇中学校 入学', 'Entered Junior High School');
+    push(cohortYear + 7, 4, '〇〇市立〇〇小学校 入学');
+    push(cohortYear + 13, 3, '〇〇市立〇〇小学校 卒業');
+    push(cohortYear + 13, 4, '〇〇市立〇〇中学校 入学');
   }
-  push(cohortYear + 16, 3, '〇〇市立〇〇中学校 卒業', 'Graduated from Junior High School');
-  push(cohortYear + 16, 4, '〇〇県立〇〇高等学校 入学', 'Entered High School');
-  push(cohortYear + 19, 3, '〇〇県立〇〇高等学校 卒業', 'Graduated from High School');
+  push(cohortYear + 16, 3, '〇〇市立〇〇中学校 卒業');
+  push(cohortYear + 16, 4, '〇〇県立〇〇高等学校 入学');
+  push(cohortYear + 19, 3, '〇〇県立〇〇高等学校 卒業');
 
   const postEntry = cohortYear + 19 + ronin;
   if (level === 'vocational') {
-    push(postEntry, 4, '〇〇専門学校 〇〇学科 入学', 'Entered Vocational College');
-    push(postEntry + 2, 3, '〇〇専門学校 〇〇学科 卒業', 'Graduated from Vocational College');
+    push(postEntry, 4, '〇〇専門学校 〇〇学科 入学');
+    push(postEntry + 2, 3, '〇〇専門学校 〇〇学科 卒業');
   } else if (level === 'junior_college') {
-    push(postEntry, 4, '〇〇短期大学 〇〇科 入学', 'Entered Junior College');
-    push(postEntry + 2, 3, '〇〇短期大学 〇〇科 卒業', 'Graduated from Junior College');
+    push(postEntry, 4, '〇〇短期大学 〇〇科 入学');
+    push(postEntry + 2, 3, '〇〇短期大学 〇〇科 卒業');
   } else if (level === 'university' || level === 'masters') {
-    push(postEntry, 4, '〇〇大学 〇〇学部 〇〇学科 入学', 'Entered University');
-    push(postEntry + 4, 3, '〇〇大学 〇〇学部 〇〇学科 卒業', 'Graduated from University');
+    push(postEntry, 4, '〇〇大学 〇〇学部 〇〇学科 入学');
+    push(postEntry + 4, 3, '〇〇大学 〇〇学部 〇〇学科 卒業');
     if (level === 'masters') {
-      push(postEntry + 4, 4, '〇〇大学大学院 〇〇研究科 修士課程 入学', 'Entered Graduate School (Master\'s)');
-      push(postEntry + 6, 3, '〇〇大学大学院 〇〇研究科 修士課程 修了', 'Completed Graduate School (Master\'s)');
+      push(postEntry + 4, 4, '〇〇大学大学院 〇〇研究科 修士課程 入学');
+      push(postEntry + 6, 3, '〇〇大学大学院 〇〇研究科 修士課程 修了');
     }
   }
 

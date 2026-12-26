@@ -125,6 +125,9 @@ let state = loadState();
 let sessionEdited = false;
 let undoSnapshot = null;
 let toastTimer = null;
+let rawPhotoImage = null;
+let clearConfirmTimer = null;
+let clearConfirming = false;
 
 function hasPendingEdits() {
   return sessionEdited;
@@ -136,6 +139,15 @@ function saveState() {
   } catch {}
 }
 
+function hideToast() {
+  const toast = el('toast');
+  clearTimeout(toastTimer);
+  if (typeof toast.hidePopover === 'function') {
+    try { toast.hidePopover(); } catch {}
+  }
+  toast.hidden = true;
+}
+
 function showToast(msg, withUndo = false) {
   const toast = el('toast');
   const txt = el('toastMsg');
@@ -144,21 +156,35 @@ function showToast(msg, withUndo = false) {
   txt.textContent = msg;
   undoBtn.hidden = !withUndo;
   toast.hidden = false;
+  if (typeof toast.showPopover === 'function') {
+    try { toast.showPopover(); } catch {}
+  }
   toastTimer = setTimeout(() => {
-    toast.hidden = true;
+    hideToast();
     undoSnapshot = null;
-  }, withUndo ? 5000 : 2000);
+  }, withUndo ? 5500 : 2500);
 }
 
 el('toastUndo').onclick = () => {
   if (!undoSnapshot) return;
   state = undoSnapshot;
   undoSnapshot = null;
-  el('toast').hidden = true;
+  hideToast();
   saveState();
   syncInputsFromState();
   renderAll();
 };
+
+function resetClearConfirm() {
+  clearTimeout(clearConfirmTimer);
+  clearConfirming = false;
+  const btn = el('clearAll');
+  if (btn) {
+    const t = messages[currentLang()] || messages.en;
+    btn.classList.remove('confirming');
+    btn.textContent = t.clear;
+  }
+}
 
 function translate() {
   const code = currentLang();
@@ -183,6 +209,8 @@ function translate() {
     const params = new URLSearchParams({ app: 'jp-rirekisho', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  resetClearConfirm();
+  updateMobileBottomLabel();
   renderAll();
 }
 
@@ -203,17 +231,33 @@ language.onchange = () => {
 window.addEventListener('languagechange', () => { if (!choice) translate(); });
 el('help').onclick = () => dialog.showModal();
 
-// Mobile tab switching
-function setMobileView(view) {
+// Mobile tab switching & bottom thumb bar
+function updateMobileBottomLabel() {
+  const btn = el('mobileToggleView');
+  if (!btn) return;
+  const t = messages[currentLang()] || messages.en;
+  const isEdit = el('workspace').dataset.view !== 'preview';
+  btn.textContent = isEdit ? t.tabPreview : t.mobileBackToEdit;
+}
+
+function setMobileView(view, scrollTop = false) {
   el('workspace').dataset.view = view;
   const isEdit = view === 'edit';
   el('tabEdit').classList.toggle('active', isEdit);
   el('tabEdit').setAttribute('aria-selected', String(isEdit));
   el('tabPreview').classList.toggle('active', !isEdit);
   el('tabPreview').setAttribute('aria-selected', String(!isEdit));
+  updateMobileBottomLabel();
+  if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (!isEdit) requestAnimationFrame(checkSheetOverflow);
 }
 el('tabEdit').onclick = () => setMobileView('edit');
 el('tabPreview').onclick = () => setMobileView('preview');
+el('mobileToggleView').onclick = () => {
+  const next = el('workspace').dataset.view === 'preview' ? 'edit' : 'preview';
+  setMobileView(next, true);
+};
+el('mobilePrintBtn').onclick = () => window.print();
 
 // Paper size & Era toggles
 function updateToggles() {
@@ -248,6 +292,13 @@ const SIMPLE_FIELDS = [
   'commuteTime', 'dependents', 'spouse', 'spouseDependent'
 ];
 
+function updateRoninDisabled() {
+  const roninEl = el('roninYears');
+  if (!roninEl) return;
+  const isHigh = state.eduLevel === 'highschool';
+  roninEl.disabled = isHigh;
+}
+
 function syncInputsFromState() {
   for (const id of SIMPLE_FIELDS) {
     const node = el(id);
@@ -259,6 +310,7 @@ function syncInputsFromState() {
   el('includeElementary').checked = Boolean(state.includeElementary);
   el('showExtraBoxes').checked = Boolean(state.showExtraBoxes);
   el('extraFields').hidden = !state.showExtraBoxes;
+  updateRoninDisabled();
   updatePhotoEditor();
 }
 
@@ -268,11 +320,37 @@ for (const id of SIMPLE_FIELDS) {
   const handler = () => {
     state[id] = id === 'roninYears' ? Number(node.value) || 0 : node.value;
     sessionEdited = true;
+    if (id === 'eduLevel') updateRoninDisabled();
+    if (id === 'photoCrop') {
+      if (rawPhotoImage) {
+        cropAndSavePhoto(rawPhotoImage);
+        return;
+      }
+      if (state.photoData) {
+        const t = messages[currentLang()] || messages.en;
+        showToast(t.photoReuploadHint, false);
+      }
+    }
     saveState();
     renderAll();
   };
   node.addEventListener('input', handler);
   node.addEventListener('change', handler);
+}
+
+for (const id of ['postalCode', 'contactPostal']) {
+  const node = el(id);
+  if (!node) continue;
+  node.addEventListener('blur', () => {
+    const digits = node.value.replace(/\D/g, '');
+    if (digits.length === 7 && !node.value.includes('-')) {
+      const formatted = digits.slice(0, 3) + '-' + digits.slice(3);
+      node.value = formatted;
+      state[id] = formatted;
+      saveState();
+      renderPreview();
+    }
+  });
 }
 
 el('sameContact').onchange = () => {
@@ -325,6 +403,33 @@ function updatePhotoEditor() {
   }
 }
 
+function cropAndSavePhoto(img) {
+  const targetW = 360, targetH = 480;
+  const canvas = document.createElement('canvas');
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, targetW, targetH);
+  const srcRatio = img.width / img.height;
+  const dstRatio = targetW / targetH;
+  let sx = 0, sy = 0, sw = img.width, sh = img.height;
+  if (srcRatio > dstRatio) {
+    sw = img.height * dstRatio;
+    sx = (img.width - sw) / 2;
+  } else {
+    sh = img.width / dstRatio;
+    sy = state.photoCrop === 'top' ? (img.height - sh) * 0.12 : (img.height - sh) / 2;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+  state.photoData = canvas.toDataURL('image/jpeg', 0.85);
+  sessionEdited = true;
+  saveState();
+  updatePhotoEditor();
+  renderPreview();
+}
+
 el('photoInput').onchange = event => {
   const file = event.target.files?.[0];
   event.target.value = '';
@@ -333,30 +438,8 @@ el('photoInput').onchange = event => {
   reader.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const targetW = 360, targetH = 480;
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, targetW, targetH);
-      const srcRatio = img.width / img.height;
-      const dstRatio = targetW / targetH;
-      let sx = 0, sy = 0, sw = img.width, sh = img.height;
-      if (srcRatio > dstRatio) {
-        sw = img.height * dstRatio;
-        sx = (img.width - sw) / 2;
-      } else {
-        sh = img.width / dstRatio;
-        sy = state.photoCrop === 'top' ? (img.height - sh) * 0.15 : (img.height - sh) / 2;
-      }
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
-      state.photoData = canvas.toDataURL('image/jpeg', 0.85);
-      sessionEdited = true;
-      saveState();
-      updatePhotoEditor();
-      renderPreview();
+      rawPhotoImage = img;
+      cropAndSavePhoto(img);
     };
     img.setAttribute('src', String(reader.result || ''));
   };
@@ -364,6 +447,7 @@ el('photoInput').onchange = event => {
 };
 
 el('removePhoto').onclick = () => {
+  rawPhotoImage = null;
   state.photoData = '';
   sessionEdited = true;
   saveState();
@@ -413,6 +497,17 @@ function renderList(containerId, key, t) {
       renderPreview();
     };
 
+    const placeholderHint = document.createElement('span');
+    placeholderHint.className = 'entry-placeholder-hint';
+    placeholderHint.textContent = t.placeholderHint;
+
+    const syncPlaceholderState = () => {
+      const hasPh = String(item.text || '').includes('〇〇');
+      wrap.classList.toggle('has-placeholder', hasPh);
+      placeholderHint.hidden = !hasPh;
+    };
+    syncPlaceholderState();
+
     const dInput = document.createElement('input');
     dInput.type = 'text';
     dInput.value = item.text;
@@ -420,6 +515,7 @@ function renderList(containerId, key, t) {
     dInput.setAttribute('aria-label', t.colDetail);
     dInput.oninput = () => {
       item.text = dInput.value;
+      syncPlaceholderState();
       sessionEdited = true;
       saveState();
       renderPreview();
@@ -473,7 +569,7 @@ function renderList(containerId, key, t) {
     eraHint.textContent = formatRowHint(item.year, item.month);
 
     ctrls.append(up, down, del);
-    wrap.append(yInput, mInput, dInput, ctrls, eraHint);
+    wrap.append(yInput, mInput, dInput, ctrls, eraHint, placeholderHint);
     host.append(wrap);
   });
 }
@@ -582,6 +678,8 @@ el('btnCalcEdu').onclick = () => {
     el('birthDate').focus();
     return;
   }
+  const hadExisting = state.education.length > 0;
+  if (hadExisting) undoSnapshot = structuredClone(state);
   state.education = calc.items.map(item => ({
     year: item.year,
     month: item.month,
@@ -590,7 +688,7 @@ el('btnCalcEdu').onclick = () => {
   sessionEdited = true;
   saveState();
   renderAll();
-  showToast(t.calcApplied, false);
+  showToast(t.calcApplied, hadExisting);
 };
 
 // Sample data & Clear with Undo
@@ -645,6 +743,17 @@ el('loadSample').onclick = () => {
 
 el('clearAll').onclick = () => {
   const t = messages[currentLang()] || messages.en;
+  const btn = el('clearAll');
+  if (!clearConfirming) {
+    clearConfirming = true;
+    btn.classList.add('confirming');
+    btn.textContent = t.clearConfirm;
+    clearTimeout(clearConfirmTimer);
+    clearConfirmTimer = setTimeout(resetClearConfirm, 3500);
+    return;
+  }
+  resetClearConfirm();
+  rawPhotoImage = null;
   undoSnapshot = structuredClone(state);
   state = { ...defaultState(), paper: state.paper, era: state.era };
   sessionEdited = true;
@@ -690,10 +799,10 @@ function makeEl(tag, className, text) {
 }
 
 function buildTimelineRows() {
-  const t = messages[currentLang()] || messages.en;
+  const jp = messages.ja;
   const rows = [];
   if (state.education.length) {
-    rows.push({ kind: 'center', text: t.sheetEduCenter });
+    rows.push({ kind: 'center', text: jp.sheetEduCenter });
     for (const r of state.education) {
       rows.push({
         kind: 'entry',
@@ -704,7 +813,7 @@ function buildTimelineRows() {
     }
   }
   if (state.work.length) {
-    rows.push({ kind: 'center', text: t.sheetWorkCenter });
+    rows.push({ kind: 'center', text: jp.sheetWorkCenter });
     for (const r of state.work) {
       rows.push({
         kind: 'entry',
@@ -715,18 +824,18 @@ function buildTimelineRows() {
     }
   }
   if (rows.length) {
-    rows.push({ kind: 'right', text: t.sheetIjou });
+    rows.push({ kind: 'right', text: jp.sheetIjou });
   }
   return rows;
 }
 
 function buildTable(headerText, rows, fixedCount) {
-  const t = messages[currentLang()] || messages.en;
+  const jp = messages.ja;
   const table = makeEl('table', 'jis-table');
   const thead = document.createElement('thead');
   const htr = document.createElement('tr');
-  const thY = makeEl('th', 'jis-col-year', t.colYear);
-  const thM = makeEl('th', 'jis-col-month', t.colMonth);
+  const thY = makeEl('th', 'jis-col-year', jp.colYear);
+  const thM = makeEl('th', 'jis-col-month', jp.colMonth);
   const thD = makeEl('th', 'jis-col-detail', headerText);
   htr.append(thY, thM, thD);
   thead.append(htr);
@@ -762,9 +871,32 @@ function makeLabeledRow(label, val, extraClass = '') {
   return row;
 }
 
+function checkSheetOverflow() {
+  const alertBox = el('overflowAlert');
+  if (!alertBox) return;
+  const s1 = el('sheet1');
+  const s2 = el('sheet2');
+  if (!s1 || !s2 || s1.clientHeight === 0) {
+    alertBox.hidden = true;
+    return;
+  }
+  const t = messages[currentLang()] || messages.en;
+  const overflowPages = [];
+  if (s1.scrollHeight > s1.clientHeight + 2) overflowPages.push(t.overflowPage1);
+  if (s2.scrollHeight > s2.clientHeight + 2) overflowPages.push(t.overflowPage2);
+  if (overflowPages.length) {
+    alertBox.textContent = t.overflowAlert.replace('{pages}', overflowPages.join('・'));
+    alertBox.hidden = false;
+  } else {
+    alertBox.hidden = true;
+  }
+}
+
+window.addEventListener('resize', checkSheetOverflow);
+
 function renderPreview() {
-  const lang = currentLang();
-  const t = messages[lang] || messages.en;
+  // Always render authentic Japanese JIS sheet formatting regardless of UI language.
+  const jp = messages.ja;
   const s1 = el('sheet1');
   const s2 = el('sheet2');
   s1.replaceChildren();
@@ -772,26 +904,26 @@ function renderPreview() {
 
   // Sheet 1 Header
   const hRow = makeEl('div', 'jis-header-row');
-  hRow.append(makeEl('h1', 'jis-title', t.sheetTitle));
-  hRow.append(makeEl('div', 'jis-date', formatHeaderDate(state.resumeDate, state.era, lang) || '　　年　　月　　日 現在'));
+  hRow.append(makeEl('h1', 'jis-title', jp.sheetTitle));
+  hRow.append(makeEl('div', 'jis-date', formatHeaderDate(state.resumeDate, state.era, 'ja') || '　　年　　月　　日 現在'));
   s1.append(hRow);
 
   // Top personal info + 30x40mm Photo
   const topGrid = makeEl('div', 'jis-top-grid');
   const pBox = makeEl('div', 'jis-box jis-personal-block');
 
-  const furiRow = makeLabeledRow(t.sheetFuri, state.furigana, 'jis-row-dashed');
+  const furiRow = makeLabeledRow(jp.sheetFuri, state.furigana, 'jis-row-dashed');
   const nameRow = makeEl('div', 'jis-row');
-  nameRow.append(makeEl('div', 'jis-cell-label', t.sheetName));
+  nameRow.append(makeEl('div', 'jis-cell-label', jp.sheetName));
   nameRow.append(makeEl('div', 'jis-cell-val jis-name-val', state.fullName));
 
   const birthRow = makeEl('div', 'jis-birth-row');
   const age = calcAge(state.birthDate, state.resumeDate);
-  const birthStr = formatBirthWareki(state.birthDate, state.era, lang) || '　　年　　月　　日生';
-  const ageStr = age !== null ? `（${t.sheetAgePrefix}${age}${t.sheetAgeSuffix}）` : '（満　　歳）';
+  const birthStr = formatBirthWareki(state.birthDate, state.era, 'ja') || '　　年　　月　　日生';
+  const ageStr = age !== null ? `（${jp.sheetAgePrefix}${age}${jp.sheetAgeSuffix}）` : '（満　　歳）';
   const bCell = makeEl('div', 'jis-birth-cell');
   bCell.append(makeEl('span', '', birthStr), makeEl('span', '', ageStr));
-  const gCell = makeEl('div', 'jis-gender-cell', state.gender ? `${t.sheetGender}: ${state.gender}` : '');
+  const gCell = makeEl('div', 'jis-gender-cell', state.gender ? `${jp.sheetGender}: ${state.gender}` : '');
   birthRow.append(bCell, gCell);
 
   pBox.append(furiRow, nameRow, birthRow);
@@ -804,7 +936,7 @@ function renderPreview() {
     img.style.objectPosition = state.photoCrop === 'top' ? '50% 15%' : '50% 50%';
     photoFrame.append(img);
   } else {
-    photoFrame.append(makeEl('span', 'jis-photo-empty', t.sheetPhotoEmpty));
+    photoFrame.append(makeEl('span', 'jis-photo-empty', jp.sheetPhotoEmpty));
   }
   topGrid.append(pBox, photoFrame);
   s1.append(topGrid);
@@ -814,9 +946,9 @@ function renderPreview() {
 
   const pair1 = makeEl('div', 'jis-addr-pair jis-row');
   const m1 = makeEl('div', 'jis-addr-main');
-  m1.append(makeLabeledRow(t.sheetFuri, state.addressFurigana, 'jis-row-dashed'));
+  m1.append(makeLabeledRow(jp.sheetFuri, state.addressFurigana, 'jis-row-dashed'));
   const aRow1 = makeEl('div', 'jis-row');
-  aRow1.append(makeEl('div', 'jis-cell-label', t.lblAddress));
+  aRow1.append(makeEl('div', 'jis-cell-label', jp.lblAddress));
   const aVal1 = makeEl('div', 'jis-cell-val jis-addr-val');
   aVal1.append(makeEl('div', '', state.postalCode ? `〒 ${state.postalCode}` : '〒'));
   aVal1.append(makeEl('div', '', state.address));
@@ -824,17 +956,17 @@ function renderPreview() {
   m1.append(aRow1);
 
   const side1 = makeEl('div', 'jis-addr-side');
-  side1.append(makeLabeledRow(t.sheetTel, state.phone), makeLabeledRow(t.sheetEmail, state.email));
+  side1.append(makeLabeledRow(jp.sheetTel, state.phone), makeLabeledRow(jp.sheetEmail, state.email));
   pair1.append(m1, side1);
 
   const pair2 = makeEl('div', 'jis-addr-pair');
   const m2 = makeEl('div', 'jis-addr-main');
-  m2.append(makeLabeledRow(t.sheetFuri, state.sameContact ? '' : state.contactFurigana, 'jis-row-dashed'));
+  m2.append(makeLabeledRow(jp.sheetFuri, state.sameContact ? '' : state.contactFurigana, 'jis-row-dashed'));
   const aRow2 = makeEl('div', 'jis-row');
-  aRow2.append(makeEl('div', 'jis-cell-label', t.sheetContactLabel));
+  aRow2.append(makeEl('div', 'jis-cell-label', jp.sheetContactLabel));
   const aVal2 = makeEl('div', 'jis-cell-val jis-addr-val');
   if (state.sameContact) {
-    aVal2.append(makeEl('div', '', '同上 ' + t.sheetContactNote));
+    aVal2.append(makeEl('div', '', '同上 ' + jp.sheetContactNote));
   } else {
     aVal2.append(makeEl('div', '', state.contactPostal ? `〒 ${state.contactPostal}` : '〒'));
     aVal2.append(makeEl('div', '', state.contactAddress));
@@ -844,8 +976,8 @@ function renderPreview() {
 
   const side2 = makeEl('div', 'jis-addr-side');
   side2.append(
-    makeLabeledRow(t.sheetTel, state.sameContact ? '' : state.contactPhone),
-    makeLabeledRow(t.sheetEmail, state.sameContact ? '' : state.contactEmail)
+    makeLabeledRow(jp.sheetTel, state.sameContact ? '' : state.contactPhone),
+    makeLabeledRow(jp.sheetEmail, state.sameContact ? '' : state.contactEmail)
   );
   pair2.append(m2, side2);
 
@@ -857,11 +989,11 @@ function renderPreview() {
   const s1Capacity = 13;
   const s1Rows = timeline.slice(0, s1Capacity);
   const s2Rows = timeline.slice(s1Capacity);
-  s1.append(buildTable(t.sheetEduWorkHeader, s1Rows, s1Capacity));
+  s1.append(buildTable(jp.sheetEduWorkHeader, s1Rows, s1Capacity));
 
   // Sheet 2 Stack
   const stack = makeEl('div', 'jis-sheet2-stack');
-  stack.append(buildTable(t.sheetEduWorkHeader, s2Rows, 6));
+  stack.append(buildTable(jp.sheetEduWorkHeader, s2Rows, 6));
 
   const licRows = state.licenses.map(r => ({
     kind: 'entry',
@@ -869,34 +1001,35 @@ function renderPreview() {
     month: r.month,
     text: r.text
   }));
-  if (licRows.length) licRows.push({ kind: 'right', text: t.sheetIjou });
-  stack.append(buildTable(t.sheetLicensesHeader, licRows, 6));
+  if (licRows.length) licRows.push({ kind: 'right', text: jp.sheetIjou });
+  stack.append(buildTable(jp.sheetLicensesHeader, licRows, 6));
 
   const motBox = makeEl('div', 'jis-text-box');
-  motBox.append(makeEl('div', 'jis-text-box-head', t.sheetMotivationHeader));
+  motBox.append(makeEl('div', 'jis-text-box-head', jp.sheetMotivationHeader));
   motBox.append(makeEl('div', 'jis-text-box-body', state.motivation));
   stack.append(motBox);
 
   if (state.showExtraBoxes) {
     const ex = makeEl('div', 'jis-extra-grid');
     const c1 = makeEl('div', 'jis-extra-cell');
-    c1.append(makeEl('div', 'jis-extra-head', t.sheetCommuteHeader), makeEl('div', 'jis-extra-val', state.commuteTime || t.sheetHours));
+    c1.append(makeEl('div', 'jis-extra-head', jp.sheetCommuteHeader), makeEl('div', 'jis-extra-val', state.commuteTime || jp.sheetHours));
     const c2 = makeEl('div', 'jis-extra-cell');
-    c2.append(makeEl('div', 'jis-extra-head', t.sheetDepHeader), makeEl('div', 'jis-extra-val', (state.dependents !== '' ? state.dependents : '　') + ' ' + t.sheetPersons));
+    c2.append(makeEl('div', 'jis-extra-head', jp.sheetDepHeader), makeEl('div', 'jis-extra-val', (state.dependents !== '' ? state.dependents : '　') + ' ' + jp.sheetPersons));
     const c3 = makeEl('div', 'jis-extra-cell');
-    c3.append(makeEl('div', 'jis-extra-head', t.sheetSpouseHeader), makeEl('div', 'jis-extra-val', state.spouse || '有 ・ 無'));
+    c3.append(makeEl('div', 'jis-extra-head', jp.sheetSpouseHeader), makeEl('div', 'jis-extra-val', state.spouse || '有 ・ 無'));
     const c4 = makeEl('div', 'jis-extra-cell');
-    c4.append(makeEl('div', 'jis-extra-head', t.sheetSpouseDepHeader), makeEl('div', 'jis-extra-val', state.spouseDependent || '有 ・ 無'));
+    c4.append(makeEl('div', 'jis-extra-head', jp.sheetSpouseDepHeader), makeEl('div', 'jis-extra-val', state.spouseDependent || '有 ・ 無'));
     ex.append(c1, c2, c3, c4);
     stack.append(ex);
   }
 
   const wishBox = makeEl('div', 'jis-text-box');
-  wishBox.append(makeEl('div', 'jis-text-box-head', t.sheetWishesHeader));
+  wishBox.append(makeEl('div', 'jis-text-box-head', jp.sheetWishesHeader));
   wishBox.append(makeEl('div', 'jis-text-box-body', state.wishes));
   stack.append(wishBox);
 
   s2.append(stack);
+  requestAnimationFrame(checkSheetOverflow);
 }
 
 function renderAll() {

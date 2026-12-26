@@ -78,3 +78,16 @@ node ../webapp-kit/tools/stability-smoke.mjs jp-rirekisho
 - **正式網址 / Pages**：[https://peterkuo.github.io/jp-rirekisho/](https://peterkuo.github.io/jp-rirekisho/)（`main` / `/` 已啟用）
 - **交付版本**：`v001`（程式提交 `6583ec143634b99132c21c26e663dc8d75892bd0`，純交接紀錄不升版）
 - **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
+
+## v002 修繕紀錄（2026-12-26 · 依 `docs/REVIEW.md`）
+- **新版號**：`v002`（已以 `node tools/prepare-preview.mjs` 升版並重建單檔 `offline.html`）。
+- **核心修繕項目**：
+  1. **證件照重裁修復**：於記憶體暫存上傳原圖 `rawPhotoImage`（不寫入 `localStorage`），切換 `#photoCrop`（`center` / `top`）時即時透過 `<canvas>` 重裁 `state.photoData` 並更新預覽；若重載頁面後無記憶體原圖則提供重選提示。
+  2. **列印裁切修復與溢位警示**：`@media print` 明確解除 `.jis-sheet`（含 B5）的 `aspect-ratio: auto !important` 與 `overflow: visible !important` 避免長內容靜默截斷；於預覽區上方新增 `#overflowAlert`，偵測到 Sheet 1/2 超出單頁框時主動提示。
+  3. **JIS 紙面鎖定純正日文輸出**：無論 UI 選擇 `en` 或 `ja`，右／預覽欄與列印紙面一律輸出純正日文 JIS 格式（日期、生年月日、表頭與標籤皆採日文標準），避免日英混血履歷；同步清除 `wareki.js` 未使用的 `textEn` 死碼。
+  4. **防誤觸與手機操作減負**：移除冗餘 `.region-pill`；將 `#loadSample` 與 `#clearAll` 移出頂部工具列至編輯器底部「資料管理」區，遠離 `#printResume`，並為 `#clearAll` 加上兩段式確認＋Undo（R099）；`#toast` 改為 `popover="manual"` Top Layer（R098）；於 `<960px` 新增固定底部拇指列（編輯⇄預覽＋列印／存 PDF，R100）。
+  5. **表單貼心細節**：對含 `〇〇` 佔位符的學經歷／資格列加上醒目邊框與替換提示；`#eduLevel === 'highschool'` 時自動停用 `#roninYears`；`#btnCalcEdu` 覆蓋既有學歷時保留 Undo；郵遞區號輸入 7 碼失焦自動補 `-`。
+- **測試驗證**：
+  - `node --test tools/verify.mjs`：20/20 PASS
+  - `node ../webapp-kit/tools/stability-lint.mjs jp-rirekisho`：0 error(s), 0 warn(s) PASS
+  - `node ../webapp-kit/tools/stability-smoke.mjs jp-rirekisho`：5/5 gates PASS

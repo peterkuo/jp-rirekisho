@@ -40,7 +40,6 @@
         </span>
       </div>
       <div class="topbar-controls">
-        <span class="region-pill" data-text="regionBadge">Japan Standard (JP)</span>
         <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
@@ -64,8 +63,6 @@
       </div>
 
       <div class="toolbar-actions">
-        <button id="loadSample" type="button" class="btn-secondary" data-text="sample">Load Sample</button>
-        <button id="clearAll" type="button" class="btn-ghost" data-text="clear">Clear</button>
         <button id="printResume" type="button" class="btn-primary">
           <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
           <span data-text="printBtn">Print / Save PDF</span>
@@ -334,9 +331,18 @@
             </div>
           </div>
         </details>
+
+        <div class="editor-footer-actions" role="region" aria-label="Data Management">
+          <span class="editor-footer-label" data-text="dataActionsTitle">Data Management</span>
+          <div class="editor-footer-btns">
+            <button id="loadSample" type="button" class="btn-secondary" data-text="sample">Load Sample</button>
+            <button id="clearAll" type="button" class="btn-danger" data-text="clear">Clear</button>
+          </div>
+        </div>
       </section>
 
       <section class="preview-pane" id="previewPane" aria-label="JIS Resume Print Preview">
+        <div id="overflowAlert" class="overflow-alert no-print" role="status" aria-live="polite" hidden></div>
         <div class="sheet-wrap" id="sheetWrap" data-paper="A4">
           <article class="jis-sheet" id="sheet1" aria-label="Page 1"></article>
           <article class="jis-sheet" id="sheet2" aria-label="Page 2"></article>
@@ -350,7 +356,15 @@
     </main>
   </div>
 
-  <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden>
+  <div class="mobile-bottom-bar no-print" role="region" aria-label="Quick Actions">
+    <button id="mobileToggleView" type="button" class="btn-secondary" data-text="tabPreview">Preview</button>
+    <button id="mobilePrintBtn" type="button" class="btn-primary">
+      <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+      <span data-text="printBtn">Print / Save PDF</span>
+    </button>
+  </div>
+
+  <div id="toast" class="toast no-print" role="status" aria-live="polite" popover="manual" hidden>
     <span id="toastMsg"></span>
     <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
   </div>
