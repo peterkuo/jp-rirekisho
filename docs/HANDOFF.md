@@ -91,3 +91,5 @@ node ../webapp-kit/tools/stability-smoke.mjs jp-rirekisho
   - `node --test tools/verify.mjs`：20/20 PASS
   - `node ../webapp-kit/tools/stability-lint.mjs jp-rirekisho`：0 error(s), 0 warn(s) PASS
   - `node ../webapp-kit/tools/stability-smoke.mjs jp-rirekisho`：5/5 gates PASS
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
