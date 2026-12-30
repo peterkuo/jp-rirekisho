@@ -1,0 +1,3123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Offline zero-upload Japanese JIS A4/B5 resume builder with automatic Western-to-Wareki education timeline calculator, local 30x40mm photo cropper, and clean PDF print.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="JIS Resume (Japan) — Offline Zero-Upload Rirekisho">
+  <meta property="og:description" content="Build and print a standard Japanese JIS A4/B5 resume offline with automatic Wareki (Reiwa/Heisei/Showa) education timeline calculation. Zero signup, zero upload.">
+  <title>JIS Resume (Japan)</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #f9f8f3;
+  --ink: #2c382f;
+  --muted: #5a665d;
+  --accent: #345747;
+  --accent-ink: #ffffff;
+  --line: #e5e5dc;
+  --hairline: #d4d3c9;
+  --danger: #9b3b34;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 5svh, 64px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 24px; }
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.app-shell {
+  width: min(100%, 1320px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.error-banner {
+  background: #fdf2f2;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.version-line {
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+.beta-tag, .byline { color: var(--muted); }
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+button, select, input, textarea, #offline, .file-btn {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline, .file-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--line);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+button:active, .file-btn:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid #246454; outline-offset: 2px; }
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+}
+
+#help {
+  width: var(--tap-min);
+  font-weight: 600;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+
+.toolbar-group, .toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.segmented {
+  display: inline-flex;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.seg-btn {
+  min-height: 38px;
+  min-width: 48px;
+  padding: 4px 12px;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 0.92rem;
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.btn-secondary {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--hairline);
+}
+
+.btn-mini {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  border-radius: 8px;
+}
+
+.btn-danger {
+  color: var(--danger);
+  background: transparent;
+  border: 1px solid var(--hairline);
+}
+
+.btn-danger.confirming {
+  background: var(--danger);
+  color: #ffffff;
+  border-color: var(--danger);
+  font-weight: 600;
+}
+
+select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.full-width { width: 100%; }
+
+.mobile-tabs { display: none; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(340px, 460px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.editor-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.privacy-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  font-size: 0.86rem;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.strip-icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  flex-shrink: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.card-title {
+  list-style: none;
+  padding: 12px 14px;
+  min-height: var(--tap-min);
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  user-select: none;
+}
+
+.card-title::after {
+  content: "+";
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+
+.card[open] .card-title {
+  border-bottom: 1px solid var(--line);
+}
+
+.card[open] .card-title::after {
+  content: "−";
+}
+
+.card-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.field {
+  flex: 1 1 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88rem;
+  min-width: 0;
+}
+
+.field-narrow { flex: 0 1 120px; }
+
+.field > span, .field-label {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.field input[type="text"],
+.field input[type="date"],
+.field input[type="tel"],
+.field input[type="email"],
+.field input[type="number"],
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.field textarea {
+  min-height: 84px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.inline-input {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.mono-pill {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px dashed var(--hairline);
+  border-radius: 8px;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.86rem;
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+.photo-box-editor {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.photo-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.photo-actions select {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  font-size: 0.86rem;
+}
+
+.photo-thumb {
+  width: 60px;
+  height: 80px;
+  border: 1px dashed var(--muted);
+  border-radius: 6px;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.sub-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-left: 3px solid var(--line);
+  background: var(--surface-alt);
+  border-radius: 0 8px 8px 0;
+}
+
+.calc-box {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.calc-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cohort-badge {
+  font-size: 0.78rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.mono-hint {
+  font-variant-numeric: tabular-nums;
+}
+
+.list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.entry-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.entry-item {
+  display: grid;
+  grid-template-columns: 74px 56px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px;
+}
+
+.entry-item input {
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  min-width: 0;
+}
+
+.entry-controls {
+  display: flex;
+  gap: 4px;
+}
+
+.entry-era-badge {
+  grid-column: 1 / -1;
+  font-size: 0.76rem;
+  color: var(--muted);
+  padding-inline: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.entry-item.has-placeholder {
+  border-color: #c98a2e;
+  background: #fdf8ee;
+}
+
+.entry-placeholder-hint {
+  grid-column: 1 / -1;
+  font-size: 0.76rem;
+  color: #8a5610;
+  padding-inline: 2px;
+}
+
+.editor-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+}
+
+.editor-footer-label {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.editor-footer-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.overflow-alert {
+  max-width: 740px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border: 1px solid #c98a2e;
+  background: #fdf8ee;
+  color: #7c4b0a;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.overflow-alert[hidden] { display: none; }
+
+/* Preview & JIS Sheet Styling */
+.preview-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sheet-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 740px;
+  margin: 0 auto;
+}
+
+.jis-sheet {
+  background: #ffffff;
+  color: #111111;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  padding: 5.2% 5.6%;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  border: 1px solid #d9d8cf;
+  font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  font-size: clamp(8.5px, 1.52cqi, 12px);
+  line-height: 1.32;
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.sheet-wrap[data-paper="B5"] .jis-sheet {
+  aspect-ratio: 182 / 257;
+}
+
+.jis-header-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.55em;
+}
+
+.jis-title {
+  font-size: 1.9em;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  margin: 0;
+}
+
+.jis-date {
+  font-size: 0.96em;
+  white-space: nowrap;
+}
+
+.jis-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23.5%;
+  gap: 0 2.2%;
+  align-items: stretch;
+  margin-bottom: -1px;
+}
+
+.jis-personal-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.jis-box {
+  border: 1.6px solid #111111;
+  display: flex;
+  flex-direction: column;
+}
+
+.jis-row {
+  display: flex;
+  border-bottom: 1px solid #111111;
+}
+
+.jis-row:last-child { border-bottom: 0; }
+.jis-row-dashed { border-bottom: 1px dashed #666666; }
+
+.jis-cell-label {
+  width: 14%;
+  min-width: 4.5em;
+  padding: 0.28em 0.45em;
+  border-right: 1px solid #111111;
+  font-size: 0.82em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.jis-cell-val {
+  flex: 1;
+  padding: 0.3em 0.6em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+}
+
+.jis-name-val {
+  font-size: 1.55em;
+  font-weight: 600;
+  min-height: 2.35em;
+  letter-spacing: 0.08em;
+}
+
+.jis-birth-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22%;
+}
+
+.jis-birth-cell {
+  padding: 0.38em 0.6em;
+  border-right: 1px solid #111111;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em;
+  min-height: 2.3em;
+}
+
+.jis-gender-cell {
+  padding: 0.38em 0.45em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92em;
+}
+
+.jis-photo-frame {
+  border: 1px dashed #555555;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.4em;
+  overflow: hidden;
+  background: #fafafa;
+  aspect-ratio: 3 / 4;
+  align-self: start;
+  width: 100%;
+}
+
+.jis-photo-frame.has-photo {
+  border: 1px solid #111111;
+  padding: 0;
+  background: #ffffff;
+}
+
+.jis-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.jis-photo-empty {
+  white-space: pre-line;
+  font-size: 0.78em;
+  color: #555555;
+  line-height: 1.4;
+}
+
+.jis-addr-grid {
+  border: 1.6px solid #111111;
+  border-top: 1px solid #111111;
+  margin-bottom: 0.75em;
+}
+
+.jis-addr-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28%;
+}
+
+.jis-addr-main {
+  border-right: 1px solid #111111;
+  display: flex;
+  flex-direction: column;
+}
+
+.jis-addr-side {
+  display: flex;
+  flex-direction: column;
+}
+
+.jis-addr-side .jis-row {
+  flex: 1;
+}
+
+.jis-addr-side .jis-cell-label {
+  width: 34%;
+  min-width: 3.4em;
+  font-size: 0.78em;
+}
+
+.jis-addr-val {
+  min-height: 2.75em;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.12em;
+}
+
+.jis-contact-note {
+  font-size: 0.72em;
+  color: #444444;
+  margin-left: 0.3em;
+}
+
+.jis-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1.6px solid #111111;
+  table-layout: fixed;
+}
+
+.jis-table th, .jis-table td {
+  border: 1px solid #111111;
+  padding: 0.28em 0.45em;
+  height: 1.98em;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.jis-table thead th {
+  font-weight: 600;
+  text-align: center;
+  font-size: 0.88em;
+  border-bottom: 1.4px solid #111111;
+  height: 1.75em;
+}
+
+.jis-col-year { width: 12%; text-align: center; }
+.jis-col-month { width: 7.5%; text-align: center; }
+.jis-col-detail { width: 80.5%; }
+
+.jis-center-row td { text-align: center; font-weight: 600; letter-spacing: 0.3em; }
+.jis-right-row td { text-align: right; padding-right: 1.5em; }
+
+.jis-sheet2-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  height: 100%;
+}
+
+.jis-text-box {
+  border: 1.6px solid #111111;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.jis-text-box-head {
+  border-bottom: 1px solid #111111;
+  padding: 0.3em 0.55em;
+  font-size: 0.84em;
+  font-weight: 600;
+}
+
+.jis-text-box-body {
+  padding: 0.5em 0.65em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  flex: 1;
+  line-height: 1.48;
+}
+
+.jis-extra-grid {
+  border: 1.6px solid #111111;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.jis-extra-cell {
+  border-right: 1px solid #111111;
+  display: flex;
+  flex-direction: column;
+}
+
+.jis-extra-cell:last-child { border-right: 0; }
+
+.jis-extra-head {
+  border-bottom: 1px solid #111111;
+  padding: 0.25em 0.4em;
+  font-size: 0.76em;
+  text-align: center;
+  white-space: pre-line;
+  min-height: 2.7em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.jis-extra-val {
+  padding: 0.4em;
+  text-align: center;
+  min-height: 2.1em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.disclaimer-box {
+  max-width: 740px;
+  margin: 0 auto;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.disclaimer-box strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.disclaimer-box p { margin: 0; line-height: 1.5; }
+
+.toast {
+  position: fixed;
+  top: auto;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  right: auto;
+  margin: 0;
+  border: 0;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #ffffff;
+  padding: 10px 14px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  z-index: 50;
+  max-width: calc(100vw - 28px);
+}
+
+.toast[hidden] { display: none; }
+
+.mobile-bottom-bar {
+  display: none;
+}
+
+.toast-undo {
+  min-height: 32px;
+  min-width: auto;
+  padding: 4px 10px;
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 600;
+  border-radius: 999px;
+  font-size: 0.84rem;
+}
+
+/* Help Dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 32rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop { background: #262d294d; }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+dialog h2 { margin: 0; }
+dialog h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }
+dialog p { margin: 0.35rem 0 0.65rem; }
+
+.dialog-share { margin-bottom: 12px; }
+
+.help-sections {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.help-disclaimer {
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 0.86rem;
+}
+
+.help-disclaimer h3 { margin-top: 0; font-size: 0.92rem; }
+.help-disclaimer p { margin-bottom: 0; color: var(--muted); }
+
+#offline { display: flex; margin-top: 1rem; text-align: center; text-decoration: none; }
+footer { border-top: 1px solid var(--hairline); margin-top: 1.5rem; padding-top: 1rem; font-size: 0.92rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--line); overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--line); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+
+@media (max-width: 959px) {
+  body {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-tabs { display: inline-flex; width: 100%; }
+  .mobile-tabs .seg-btn { flex: 1; }
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .workspace[data-view="edit"] .preview-pane { display: none; }
+  .workspace[data-view="preview"] .editor-pane { display: none; }
+  .entry-item { grid-template-columns: 70px 52px minmax(0, 1fr); }
+  .entry-controls { grid-column: 1 / -1; justify-content: flex-end; }
+  .mobile-bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 8px;
+    padding: 10px max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    background: var(--surface);
+    border-top: 1px solid var(--hairline);
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+    z-index: 40;
+  }
+  .toast {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff;
+    padding: 0;
+    margin: 0;
+  }
+  .no-print, dialog, .toast, .error-banner {
+    display: none !important;
+  }
+  .app-shell, .workspace, .preview-pane, .sheet-wrap {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .jis-sheet,
+  .sheet-wrap[data-paper="B5"] .jis-sheet {
+    box-shadow: none;
+    border: 0;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: auto !important;
+    overflow: visible !important;
+    padding: 0;
+    margin: 0;
+    font-size: 9.8pt;
+    page-break-after: always;
+    break-after: page;
+  }
+  .jis-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .jis-photo-frame {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+</style>
+  <style id="printPageStyle">@page { size: A4 portrait; margin: 10mm; }</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorText">An unexpected error occurred.</span>
+    <button id="errorReset" type="button">Reset &amp; Reload</button>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar no-print">
+      <div class="brand">
+        <strong data-text="appTitle">JIS Resume (Japan)</strong>
+        <span class="version-line" dir="ltr">
+          <small id="version"></small><small class="beta-tag"> · Beta</small><small class="byline"> by TaiOne</small>
+        </span>
+      </div>
+      <div class="topbar-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="toolbar no-print" role="region" aria-label="Document Controls">
+      <div class="toolbar-group">
+        <div class="segmented" role="group" aria-label="Paper size">
+          <button id="paperA4" type="button" class="seg-btn active" aria-pressed="true">A4</button>
+          <button id="paperB5" type="button" class="seg-btn" aria-pressed="false">B5</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Era mode">
+          <button id="eraWareki" type="button" class="seg-btn active" data-text="eraWareki" aria-pressed="true">和暦</button>
+          <button id="eraSeireki" type="button" class="seg-btn" data-text="eraSeireki" aria-pressed="false">西暦</button>
+        </div>
+      </div>
+
+      <div class="mobile-tabs segmented" role="tablist" aria-label="View mode">
+        <button id="tabEdit" type="button" role="tab" class="seg-btn active" aria-selected="true" data-text="tabEdit">Edit &amp; Wareki</button>
+        <button id="tabPreview" type="button" role="tab" class="seg-btn" aria-selected="false" data-text="tabPreview">Preview</button>
+      </div>
+
+      <div class="toolbar-actions">
+        <button id="printResume" type="button" class="btn-primary">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+          <span data-text="printBtn">Print / Save PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <main class="workspace" id="workspace" data-view="edit">
+      <section class="editor-pane no-print" id="editorPane" aria-label="Resume Editor">
+        <div class="privacy-strip">
+          <svg class="strip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5.25 3.4 10.15 8 11.5 4.6-1.35 8-6.25 8-11.5V5l-8-3z"/></svg>
+          <span data-text="privacyTag">100% Local · Zero Upload</span>
+        </div>
+
+        <details class="card" open>
+          <summary class="card-title" data-text="secBasic">Basic Info &amp; ID Photo</summary>
+          <div class="card-body">
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblResumeDate">Document Date</span>
+                <div class="inline-input">
+                  <input id="resumeDate" type="date">
+                  <button id="btnToday" type="button" class="btn-mini" data-text="btnToday">Today</button>
+                </div>
+              </label>
+              <label class="field">
+                <span data-text="lblGender">Gender (Optional)</span>
+                <select id="gender">
+                  <option value="" data-text="optGenderNone">Unspecified (MHLW Standard)</option>
+                  <option value="男" data-text="optGenderMale">Male (男)</option>
+                  <option value="女" data-text="optGenderFemale">Female (女)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblFurigana">Furigana</span>
+                <input id="furigana" type="text" autocomplete="off" placeholder="やまだ たろう">
+              </label>
+              <label class="field">
+                <span data-text="lblFullName">Full Name</span>
+                <input id="fullName" type="text" autocomplete="off" placeholder="山田 太郎">
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblBirthDate">Date of Birth</span>
+                <input id="birthDate" type="date">
+              </label>
+              <div class="field">
+                <span class="field-label-spacer">&nbsp;</span>
+                <output id="birthSummary" class="mono-pill" aria-live="polite">—</output>
+              </div>
+            </div>
+
+            <div class="photo-box-editor">
+              <div class="photo-meta">
+                <span class="field-label" data-text="lblPhoto">ID Photo (30×40mm · Browser-only)</span>
+                <p class="hint" data-text="photoHint">Cropped to 3:4 inside your browser only. Never uploaded to any server.</p>
+                <div class="photo-actions">
+                  <label class="btn-secondary file-btn" for="photoInput">
+                    <span data-text="btnChoosePhoto">Select Photo</span>
+                  </label>
+                  <input id="photoInput" type="file" accept="image/*" hidden>
+                  <select id="photoCrop" aria-label="Framing">
+                    <option value="center" data-text="optCropCenter">Center</option>
+                    <option value="top" data-text="optCropTop">Top (Headroom)</option>
+                  </select>
+                  <button id="removePhoto" type="button" class="btn-ghost" data-text="btnRemovePhoto" hidden>Remove</button>
+                </div>
+              </div>
+              <div class="photo-thumb" id="editorPhotoThumb">
+                <img id="editorPhotoImg" alt="ID Photo Preview" hidden>
+                <span id="editorPhotoPlaceholder">30×40</span>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label class="field field-narrow">
+                <span data-text="lblPostal">Postal Code (〒)</span>
+                <input id="postalCode" type="text" inputmode="numeric" autocomplete="off" placeholder="150-0001">
+              </label>
+              <label class="field">
+                <span data-text="lblAddrFuri">Address Furigana</span>
+                <input id="addressFurigana" type="text" autocomplete="off" placeholder="とうきょうとしぶやくじんぐうまえ">
+              </label>
+            </div>
+
+            <label class="field">
+              <span data-text="lblAddress">Current Address</span>
+              <input id="address" type="text" autocomplete="off" placeholder="東京都渋谷区神宮前1-2-3 〇〇マンション101">
+            </label>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblPhone">Phone</span>
+                <input id="phone" type="tel" autocomplete="off" placeholder="090-1234-5678">
+              </label>
+              <label class="field">
+                <span data-text="lblEmail">Email</span>
+                <input id="email" type="email" autocomplete="off" placeholder="taro.yamada@example.jp">
+              </label>
+            </div>
+
+            <label class="check-row">
+              <input id="sameContact" type="checkbox" checked>
+              <span data-text="lblSameContact">Emergency / Contact address same as above</span>
+            </label>
+
+            <div id="contactFields" class="sub-box" hidden>
+              <div class="field-row">
+                <label class="field field-narrow">
+                  <span data-text="lblContactPostal">Contact Postal Code</span>
+                  <input id="contactPostal" type="text" inputmode="numeric" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span data-text="lblContactFuri">Contact Furigana</span>
+                  <input id="contactFurigana" type="text" autocomplete="off">
+                </label>
+              </div>
+              <label class="field">
+                <span data-text="lblContactAddr">Contact Address</span>
+                <input id="contactAddress" type="text" autocomplete="off">
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblContactPhone">Contact Phone</span>
+                  <input id="contactPhone" type="tel" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span data-text="lblContactEmail">Contact Email</span>
+                  <input id="contactEmail" type="email" autocomplete="off">
+                </label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card" open>
+          <summary class="card-title" data-text="secEduWork">Education &amp; Work (Auto Wareki)</summary>
+          <div class="card-body">
+            <div class="calc-box">
+              <div class="calc-header">
+                <strong data-text="calcTitle">Auto Education Timeline</strong>
+                <span id="cohortBadge" class="cohort-badge"></span>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblEduLevel">Highest Education</span>
+                  <select id="eduLevel">
+                    <option value="highschool" data-text="optHigh">High School</option>
+                    <option value="vocational" data-text="optVocational">Vocational College (2 yr)</option>
+                    <option value="junior_college" data-text="optJunior">Junior College (2 yr)</option>
+                    <option value="university" selected data-text="optUniv">University (4 yr)</option>
+                    <option value="masters" data-text="optMasters">Graduate Master's</option>
+                  </select>
+                </label>
+                <label class="field field-narrow">
+                  <span data-text="lblRonin">Gap / Repeat Years</span>
+                  <select id="roninYears">
+                    <option value="0" data-text="optRonin0">0 yr</option>
+                    <option value="1" data-text="optRonin1">+1 yr</option>
+                    <option value="2" data-text="optRonin2">+2 yr</option>
+                  </select>
+                </label>
+              </div>
+              <div class="calc-footer">
+                <label class="check-row">
+                  <input id="includeElementary" type="checkbox">
+                  <span data-text="lblIncludeElem">Include Elementary School</span>
+                </label>
+                <button id="btnCalcEdu" type="button" class="btn-secondary" data-text="btnCalcEdu">Generate Education Rows</button>
+              </div>
+              <p id="calcPreviewText" class="hint mono-hint"></p>
+            </div>
+
+            <div class="list-section">
+              <div class="list-head">
+                <strong data-text="eduHeading">Education</strong>
+                <button id="btnAddEdu" type="button" class="btn-mini" data-text="btnAddEdu">+ Add Education</button>
+              </div>
+              <div id="eduRows" class="entry-rows"></div>
+            </div>
+
+            <div class="list-section">
+              <div class="list-head">
+                <strong data-text="workHeading">Work History</strong>
+                <div class="chip-row">
+                  <button id="btnWorkNone" type="button" class="btn-mini" data-text="btnWorkNone">None</button>
+                  <button id="btnWorkCurrent" type="button" class="btn-mini" data-text="btnWorkCurrent">Present</button>
+                  <button id="btnAddWork" type="button" class="btn-mini" data-text="btnAddWork">+ Add Work</button>
+                </div>
+              </div>
+              <div id="workRows" class="entry-rows"></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary class="card-title" data-text="secLicenses">Licenses &amp; Certifications</summary>
+          <div class="card-body">
+            <div class="list-head">
+              <div class="chip-row">
+                <button id="btnLicDrive" type="button" class="btn-mini" data-preset="普通自動車第一種運転免許 取得">普通自動車免許</button>
+                <button id="btnLicToeic" type="button" class="btn-mini" data-preset="TOEIC 公開テスト 〇〇〇点 取得">TOEIC</button>
+                <button id="btnLicJlpt" type="button" class="btn-mini" data-preset="日本語能力試験 N1 合格">JLPT N1</button>
+              </div>
+              <button id="btnAddLicense" type="button" class="btn-mini" data-text="btnAddLicense">+ Add License</button>
+            </div>
+            <div id="licenseRows" class="entry-rows"></div>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary class="card-title" data-text="secPrWishes">Motivation, Self-PR &amp; Wishes</summary>
+          <div class="card-body">
+            <label class="field">
+              <span data-text="lblMotivation">Motivation, Special Skills &amp; Self-PR</span>
+              <textarea id="motivation" rows="5"></textarea>
+            </label>
+
+            <div class="field">
+              <div class="list-head">
+                <span class="field-label" data-text="lblWishes">Applicant Wishes</span>
+                <button id="btnWishDefault" type="button" class="btn-mini" data-text="btnWishDefault">Standard Phrase</button>
+              </div>
+              <textarea id="wishes" rows="3"></textarea>
+            </div>
+
+            <label class="check-row">
+              <input id="showExtraBoxes" type="checkbox">
+              <span data-text="lblShowExtra">Show Commute &amp; Dependents (Classic JIS)</span>
+            </label>
+
+            <div id="extraFields" class="sub-box" hidden>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblCommute">Commute Time</span>
+                  <input id="commuteTime" type="text" placeholder="約 0 時間 45 分">
+                </label>
+                <label class="field field-narrow">
+                  <span data-text="lblDependents">Dependents</span>
+                  <input id="dependents" type="number" min="0" max="20" placeholder="0">
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblSpouse">Spouse</span>
+                  <select id="spouse">
+                    <option value="" data-text="optUnset">Unspecified</option>
+                    <option value="有" data-text="optYes">Yes</option>
+                    <option value="無" data-text="optNo">No</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-text="lblSpouseDep">Spouse Dependency</span>
+                  <select id="spouseDependent">
+                    <option value="" data-text="optUnset">Unspecified</option>
+                    <option value="有" data-text="optYes">Yes</option>
+                    <option value="無" data-text="optNo">No</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div class="editor-footer-actions" role="region" aria-label="Data Management">
+          <span class="editor-footer-label" data-text="dataActionsTitle">Data Management</span>
+          <div class="editor-footer-btns">
+            <button id="loadSample" type="button" class="btn-secondary" data-text="sample">Load Sample</button>
+            <button id="clearAll" type="button" class="btn-danger" data-text="clear">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="preview-pane" id="previewPane" aria-label="JIS Resume Print Preview">
+        <div id="overflowAlert" class="overflow-alert no-print" role="status" aria-live="polite" hidden></div>
+        <div class="sheet-wrap" id="sheetWrap" data-paper="A4">
+          <article class="jis-sheet" id="sheet1" aria-label="Page 1"></article>
+          <article class="jis-sheet" id="sheet2" aria-label="Page 2"></article>
+        </div>
+
+        <aside class="disclaimer-box no-print" aria-label="Disclaimer">
+          <strong data-text="disclaimerTitle">Disclaimer &amp; Official Standards</strong>
+          <p data-text="disclaimerBody"></p>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <div class="mobile-bottom-bar no-print" role="region" aria-label="Quick Actions">
+    <button id="mobileToggleView" type="button" class="btn-secondary" data-text="tabPreview">Preview</button>
+    <button id="mobilePrintBtn" type="button" class="btn-primary">
+      <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+      <span data-text="printBtn">Print / Save PDF</span>
+    </button>
+  </div>
+
+  <div id="toast" class="toast no-print" role="status" aria-live="polite" popover="manual" hidden>
+    <span id="toastMsg"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+  </div>
+
+  <dialog aria-labelledby="guide" class="no-print">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-share">
+      <button id="shareTool" type="button" class="btn-secondary full-width">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+        <span data-text="shareBtn">Share this tool</span>
+      </button>
+    </div>
+
+    <div class="help-sections">
+      <p data-html="helpIntro"></p>
+      <p data-html="helpWareki"></p>
+      <p data-html="helpPrint"></p>
+      <p data-html="helpRegion"></p>
+    </div>
+
+    <div class="help-disclaimer">
+      <h3 data-text="disclaimerTitle">Disclaimer</h3>
+      <p data-text="disclaimerBody"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=jp-rirekisho&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v003';
+</script>
+<script>
+'use strict';
+
+// Hard region-limited app (JP): UI provides Japanese (ja) and English (en); all other locales fall back to en.
+const messages = {
+  "ja": {
+    "name": "日本語",
+    "appTitle": "JIS 履歴書作成",
+    "regionBadge": "日本規格 (JP)",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "clear": "クリア",
+    "clearConfirm": "もう一度押して消去",
+    "undo": "元に戻す",
+    "clearedToast": "入力内容をクリアしました",
+    "sample": "サンプル読込",
+    "sampleLoaded": "サンプルデータを読み込みました",
+    "printBtn": "印刷 / PDF保存",
+    "shareBtn": "このツールを共有",
+    "shareCopied": "ツールURLをコピーしました（入力データは含まれません）",
+    "shareText": "完全オフライン・サーバー送信なしの JIS 履歴書（A4/B5・和暦自動計算）",
+    "tabEdit": "入力・和暦計算",
+    "tabPreview": "プレビュー",
+    "mobileBackToEdit": "入力に戻る",
+    "dataActionsTitle": "データ管理",
+    "overflowAlert": "レイアウト注意：{pages} の内容が1ページの標準枠を超えています。印刷時に文字が切れることはありませんが、2ページに収めるには行数や文字数を調整してください。",
+    "overflowPage1": "1ページ目",
+    "overflowPage2": "2ページ目",
+    "placeholderHint": "「〇〇」を実際の学校名・名称に書き換えてください",
+    "photoReuploadHint": "トリミング位置を変更しました（以前保存した画像を再トリミングするには写真を選び直してください）。",
+    "paperLabel": "用紙",
+    "eraLabel": "年号",
+    "eraWareki": "和暦",
+    "eraSeireki": "西暦",
+    "privacyTag": "完全ローカル処理・アップロードなし",
+    "secBasic": "基本情報・証明写真",
+    "secEduWork": "学歴・職歴（和暦自動計算）",
+    "secLicenses": "免許・資格",
+    "secPrWishes": "志望動機・自己PR・本人希望",
+    "lblResumeDate": "作成日（現在日付）",
+    "btnToday": "今日",
+    "lblFurigana": "ふりがな（氏名）",
+    "lblFullName": "氏名",
+    "lblBirthDate": "生年月日",
+    "lblGender": "性別（任意）",
+    "optGenderNone": "未記入（厚労省新様式）",
+    "optGenderMale": "男",
+    "optGenderFemale": "女",
+    "lblPhoto": "証明写真（30×40mm・端末内のみ）",
+    "btnChoosePhoto": "写真を選択",
+    "btnRemovePhoto": "写真を外す",
+    "lblPhotoCrop": "縦位置",
+    "optCropCenter": "中央",
+    "optCropTop": "顔上寄せ",
+    "photoHint": "画像はブラウザ内だけで3:4に整形保存され、外部へ送信されません。",
+    "lblPostal": "郵便番号",
+    "lblAddrFuri": "ふりがな（現住所）",
+    "lblAddress": "現住所",
+    "lblPhone": "電話番号",
+    "lblEmail": "メールアドレス",
+    "lblSameContact": "連絡先は現住所と同じ（同一）",
+    "lblContactPostal": "連絡先 郵便番号",
+    "lblContactFuri": "連絡先 ふりがな",
+    "lblContactAddr": "連絡先 住所",
+    "lblContactPhone": "連絡先 電話",
+    "lblContactEmail": "連絡先 メール",
+    "calcTitle": "生年月日から学歴を自動計算",
+    "lblEduLevel": "最終学歴",
+    "optHigh": "高等学校 卒業",
+    "optVocational": "専門学校 卒業 (2年)",
+    "optJunior": "短期大学 卒業 (2年)",
+    "optUniv": "大学 卒業 (4年)",
+    "optMasters": "大学院 修士修了",
+    "lblRonin": "浪人・留年",
+    "optRonin0": "なし (0年)",
+    "optRonin1": "+1年",
+    "optRonin2": "+2年",
+    "lblIncludeElem": "小学校入学から入れる",
+    "btnCalcEdu": "学歴欄に自動反映",
+    "calcNeedBirth": "先に「生年月日」を入力してください。",
+    "calcApplied": "学歴タイムラインを反映しました（学校名は自由に書き換えてください）。",
+    "hayaumareNote": "早生まれ判定（4月1日以前）：前年度学年として計算",
+    "standardCohortNote": "通常学年判定（4月2日以降）",
+    "eduHeading": "学歴",
+    "workHeading": "職歴",
+    "btnAddEdu": "+ 学歴を追加",
+    "btnAddWork": "+ 職歴を追加",
+    "btnWorkNone": "「なし」を挿入",
+    "btnWorkCurrent": "「現在に至る」を挿入",
+    "btnAddLicense": "+ 資格を追加",
+    "lblMotivation": "志望動機・特技・好きな学科・アピールポイントなど",
+    "lblWishes": "本人希望記入欄（給料・職種・勤務時間・勤務地など）",
+    "btnWishDefault": "「貴社規定に従います」を挿入",
+    "lblShowExtra": "通勤時間・扶養家族欄を表示（従来型JIS）",
+    "lblCommute": "通勤時間",
+    "lblDependents": "扶養家族数（配偶者を除く）",
+    "lblSpouse": "配偶者",
+    "lblSpouseDep": "配偶者の扶養義務",
+    "optYes": "有",
+    "optNo": "無",
+    "optUnset": "未記入",
+    "colYear": "年",
+    "colMonth": "月",
+    "colDetail": "内容",
+    "btnMoveUp": "上へ",
+    "btnMoveDown": "下へ",
+    "btnDelete": "削除",
+    "sheetTitle": "履　歴　書",
+    "sheetFuri": "ふりがな",
+    "sheetName": "氏　名",
+    "sheetGender": "性別",
+    "sheetPhotoEmpty": "写真をはる位置\n縦 36〜40mm\n横 24〜30mm\n裏面に氏名記入",
+    "sheetTel": "電話",
+    "sheetEmail": "E-mail",
+    "sheetContactNote": "（現住所以外に連絡を希望する場合のみ記入）",
+    "sheetContactLabel": "連絡先",
+    "sheetEduWorkHeader": "学歴・職歴（各別にまとめて書く）",
+    "sheetLicensesHeader": "免許・資格",
+    "sheetMotivationHeader": "志望の動機、特技、好きな学科、アピールポイントなど",
+    "sheetCommuteHeader": "通勤時間",
+    "sheetDepHeader": "扶養家族数\n（配偶者を除く）",
+    "sheetSpouseHeader": "配偶者",
+    "sheetSpouseDepHeader": "配偶者の扶養義務",
+    "sheetWishesHeader": "本人希望記入欄（特に給料・職種・勤務時間・勤務地・その他についての希望などがあれば記入）",
+    "sheetEduCenter": "学　歴",
+    "sheetWorkCenter": "職　歴",
+    "sheetIjou": "以上",
+    "sheetAgePrefix": "満 ",
+    "sheetAgeSuffix": " 歳",
+    "sheetHours": "約 　時間 　分",
+    "sheetPersons": "人",
+    "disclaimerTitle": "参考作成・試算に関するご注意",
+    "disclaimerBody": "本ツールはブラウザ内のみで動作する参考作成・学年試算ツールであり、公式の証明や法的な意見を提供するものではありません（僅供本機試算參考，非正式法律／稅務意見）。提出先企業の指定様式がある場合はそちらを優先してください。準拠基準：厚生労働省「新たな履歴書様式例」（2021年4月）、学校教育法（4月2日〜4月1日学年区切り）、元号を改める政令（昭和・平成・令和）。",
+    "helpIntro": "このアプリは<strong>サーバーへのデータ送信を一切行わない</strong>、完全オフライン対応の JIS（A4／B5）履歴書作成ツールです。入力内容と写真はすべてお使いの端末のブラウザ内にのみ保存されます。",
+    "helpWareki": "<strong>和暦・学歴自動計算：</strong>生年月日を入力すると、学校教育法の<strong>早生まれ（4月1日以前）</strong>を考慮して入学・卒業年を自動計算します。上部の「和暦／西暦」切替で履歴書全体を一括変換できます。",
+    "helpPrint": "<strong>PDF保存・印刷のコツ：</strong>「印刷 / PDF保存」を押して、送信先で<strong>「PDFに保存」</strong>を選び、用紙サイズ（A4またはB5）を合わせてください。余白は「なし」または「最小」にすると JIS 枠がきれいに収まります。",
+    "helpRegion": "<strong>適用地域：</strong>本ツールは日本国内の履歴書規格（JP）向けです。UIは日本語と英語に対応しています。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "en": {
+    "name": "English",
+    "appTitle": "JIS Resume (Japan)",
+    "regionBadge": "Japan Standard (JP)",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "clear": "Clear",
+    "clearConfirm": "Click again to clear",
+    "undo": "Undo",
+    "clearedToast": "Resume cleared",
+    "sample": "Load Sample",
+    "sampleLoaded": "Sample Japanese resume loaded",
+    "printBtn": "Print / Save PDF",
+    "shareBtn": "Share this tool",
+    "shareCopied": "Tool link copied (no resume data included)",
+    "shareText": "Offline zero-upload Japanese JIS resume builder (A4/B5, Wareki calculator)",
+    "tabEdit": "Edit & Wareki",
+    "tabPreview": "Preview",
+    "mobileBackToEdit": "Back to Edit",
+    "dataActionsTitle": "Data Management",
+    "overflowAlert": "Layout notice: {pages} exceeds a single page frame. Printing will not clip text, but trim rows or wording if you want a strict 2-page layout.",
+    "overflowPage1": "Page 1",
+    "overflowPage2": "Page 2",
+    "placeholderHint": "Replace 〇〇 with the actual school or organization name",
+    "photoReuploadHint": "Framing updated (re-select your original photo to re-crop a previously saved image).",
+    "paperLabel": "Paper",
+    "eraLabel": "Era",
+    "eraWareki": "Wareki",
+    "eraSeireki": "Western",
+    "privacyTag": "100% Local · Zero Upload",
+    "secBasic": "Basic Info & ID Photo",
+    "secEduWork": "Education & Work (Auto Wareki)",
+    "secLicenses": "Licenses & Certifications",
+    "secPrWishes": "Motivation, Self-PR & Wishes",
+    "lblResumeDate": "Document Date",
+    "btnToday": "Today",
+    "lblFurigana": "Furigana (Reading)",
+    "lblFullName": "Full Name",
+    "lblBirthDate": "Date of Birth",
+    "lblGender": "Gender (Optional)",
+    "optGenderNone": "Unspecified (MHLW Standard)",
+    "optGenderMale": "Male (男)",
+    "optGenderFemale": "Female (女)",
+    "lblPhoto": "ID Photo (30×40mm · Browser-only)",
+    "btnChoosePhoto": "Select Photo",
+    "btnRemovePhoto": "Remove",
+    "lblPhotoCrop": "Framing",
+    "optCropCenter": "Center",
+    "optCropTop": "Top (Headroom)",
+    "photoHint": "Cropped to 3:4 inside your browser only. Never uploaded to any server.",
+    "lblPostal": "Postal Code (〒)",
+    "lblAddrFuri": "Address Furigana",
+    "lblAddress": "Current Address",
+    "lblPhone": "Phone",
+    "lblEmail": "Email",
+    "lblSameContact": "Emergency / Contact address same as above",
+    "lblContactPostal": "Contact Postal Code",
+    "lblContactFuri": "Contact Furigana",
+    "lblContactAddr": "Contact Address",
+    "lblContactPhone": "Contact Phone",
+    "lblContactEmail": "Contact Email",
+    "calcTitle": "Auto Education Timeline (Wareki / Western)",
+    "lblEduLevel": "Highest Education",
+    "optHigh": "High School",
+    "optVocational": "Vocational College (2 yr)",
+    "optJunior": "Junior College (2 yr)",
+    "optUniv": "University (4 yr)",
+    "optMasters": "Graduate Master's",
+    "lblRonin": "Gap / Repeat Years",
+    "optRonin0": "0 yr",
+    "optRonin1": "+1 yr",
+    "optRonin2": "+2 yr",
+    "lblIncludeElem": "Include Elementary School",
+    "btnCalcEdu": "Generate Education Rows",
+    "calcNeedBirth": "Enter your Date of Birth first.",
+    "calcApplied": "Education timeline generated (replace placeholder school names).",
+    "hayaumareNote": "Early-born rule (Jan 1 – Apr 1): assigned to prior school cohort",
+    "standardCohortNote": "Standard school cohort (Apr 2 – Dec 31)",
+    "eduHeading": "Education",
+    "workHeading": "Work History",
+    "btnAddEdu": "+ Add Education",
+    "btnAddWork": "+ Add Work",
+    "btnWorkNone": "Insert None (なし)",
+    "btnWorkCurrent": "Insert Present (現在に至る)",
+    "btnAddLicense": "+ Add License",
+    "lblMotivation": "Motivation, Special Skills & Self-PR",
+    "lblWishes": "Applicant Wishes (Salary, Role, Location, etc.)",
+    "btnWishDefault": "Insert Standard Phrase (貴社規定に従います)",
+    "lblShowExtra": "Show Commute & Dependents (Classic JIS)",
+    "lblCommute": "Commute Time",
+    "lblDependents": "Dependents (excl. spouse)",
+    "lblSpouse": "Spouse",
+    "lblSpouseDep": "Spouse Dependency",
+    "optYes": "Yes (有)",
+    "optNo": "No (無)",
+    "optUnset": "Unspecified",
+    "colYear": "Year",
+    "colMonth": "Mo",
+    "colDetail": "Details",
+    "btnMoveUp": "Up",
+    "btnMoveDown": "Down",
+    "btnDelete": "Delete",
+    "sheetTitle": "履　歴　書",
+    "sheetFuri": "ふりがな",
+    "sheetName": "氏　名",
+    "sheetGender": "性別",
+    "sheetPhotoEmpty": "写真をはる位置\n縦 36〜40mm\n横 24〜30mm\n裏面に氏名記入",
+    "sheetTel": "電話",
+    "sheetEmail": "E-mail",
+    "sheetContactNote": "（現住所以外に連絡を希望する場合のみ記入）",
+    "sheetContactLabel": "連絡先",
+    "sheetEduWorkHeader": "学歴・職歴（各別にまとめて書く）",
+    "sheetLicensesHeader": "免許・資格",
+    "sheetMotivationHeader": "志望の動機、特技、好きな学科、アピールポイントなど",
+    "sheetCommuteHeader": "通勤時間",
+    "sheetDepHeader": "扶養家族数\n（配偶者を除く）",
+    "sheetSpouseHeader": "配偶者",
+    "sheetSpouseDepHeader": "配偶者の扶養義務",
+    "sheetWishesHeader": "本人希望記入欄（特に給料・職種・勤務時間・勤務地・その他についての希望などがあれば記入）",
+    "sheetEduCenter": "学　歴",
+    "sheetWorkCenter": "職　歴",
+    "sheetIjou": "以上",
+    "sheetAgePrefix": "満 ",
+    "sheetAgeSuffix": " 歳",
+    "sheetHours": "約 　時間 　分",
+    "sheetPersons": "人",
+    "disclaimerTitle": "Disclaimer & Official Standards",
+    "disclaimerBody": "For local reference & calculation only; not formal legal or official submission advice. Always follow employer-specified templates when provided. Based on: MHLW Japan Recommended Resume Template (Apr 2021), School Education Act (Apr 2 – Apr 1 cohort rule), and Cabinet Order on Era Names (Showa / Heisei / Reiwa).",
+    "helpIntro": "A <strong>100% offline, zero-upload</strong> Japanese JIS (A4/B5) resume builder. All form text and ID photos stay strictly in your browser.",
+    "helpWareki": "<strong>Auto Wareki & Education Timeline:</strong> Enter your birth date to calculate exact Japanese school years under the <strong>Apr 2 – Apr 1</strong> rule, and switch the entire document between <strong>Wareki (令和/平成/昭和)</strong> and Western years anytime.",
+    "helpPrint": "<strong>Clean Print / PDF Export:</strong> Click <strong>Print / Save PDF</strong>, choose <strong>Save as PDF</strong>, match your selected paper size (A4 or B5), and set margins to <strong>None / Minimum</strong> for crisp borders.",
+    "helpRegion": "<strong>Region Scope:</strong> Built specifically for Japan (JP) JIS resume conventions. UI supports Japanese and English; other browser languages safely fall back to English.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Japanese Era (Wareki) & School Education Act (Apr 2 - Apr 1) timeline utilities.
+const ERAS = [
+  { name: '令和', en: 'Reiwa', short: 'R', startYear: 2019, startMonth: 5, startDay: 1 },
+  { name: '平成', en: 'Heisei', short: 'H', startYear: 1989, startMonth: 1, startDay: 8 },
+  { name: '昭和', en: 'Showa', short: 'S', startYear: 1926, startMonth: 12, startDay: 25 },
+  { name: '大正', en: 'Taisho', short: 'T', startYear: 1912, startMonth: 7, startDay: 30 },
+  { name: '明治', en: 'Meiji', short: 'M', startYear: 1868, startMonth: 1, startDay: 25 }
+];
+
+function dateTupleCompare(y, m, d, sy, sm, sd) {
+  if (y !== sy) return y - sy;
+  if (m !== sm) return m - sm;
+  return d - sd;
+}
+
+function toWareki(year, month = 4, day = 15) {
+  const y = Number(year);
+  const m = Number(month) || 4;
+  const d = Number(day) || 15;
+  if (!Number.isInteger(y) || y < 1868 || y > 2199) return null;
+  for (const era of ERAS) {
+    if (dateTupleCompare(y, m, d, era.startYear, era.startMonth, era.startDay) >= 0) {
+      const eraYear = y - era.startYear + 1;
+      const gannen = eraYear === 1 ? '元' : String(eraYear);
+      return {
+        era: era.name,
+        eraEn: era.en,
+        short: era.short,
+        eraYear,
+        label: era.name + gannen,
+        labelEn: era.en + ' ' + eraYear
+      };
+    }
+  }
+  return null;
+}
+
+function formatResumeYear(yearVal, monthVal, eraMode) {
+  const raw = String(yearVal ?? '').trim();
+  if (!raw) return '';
+  if (!/^\d{4}$/.test(raw)) return raw;
+  const y = Number(raw);
+  if (eraMode === 'seireki') return String(y);
+  const m = Number(monthVal) || 4;
+  // Use day 1 for Jan 1989 (Showa 64 / Heisei 1) when only year+month are given, and day 15 otherwise.
+  const d = (y === 1989 && m === 1) ? 8 : 15;
+  const w = toWareki(y, m, d);
+  return w ? w.label : String(y);
+}
+
+function parseIsoDate(str) {
+  if (typeof str !== 'string') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim());
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== mo || dt.getUTCDate() !== d) return null;
+  return { y, m: mo, d };
+}
+
+function calcAge(birthDateStr, refDateStr) {
+  const b = parseIsoDate(birthDateStr);
+  if (!b) return null;
+  const r = parseIsoDate(refDateStr) || (() => {
+    const now = new Date();
+    return { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+  })();
+  let age = r.y - b.y;
+  if (r.m < b.m || (r.m === b.m && r.d < b.d)) age -= 1;
+  return age >= 0 && age <= 130 ? age : null;
+}
+
+function formatBirthWareki(birthDateStr, eraMode, lang) {
+  const b = parseIsoDate(birthDateStr);
+  if (!b) return '';
+  const w = toWareki(b.y, b.m, b.d);
+  if (lang === 'en') {
+    if (eraMode === 'wareki' && w) {
+      return `${b.y}-${String(b.m).padStart(2, '0')}-${String(b.d).padStart(2, '0')} (${w.eraEn} ${w.eraYear})`;
+    }
+    return `${b.y}-${String(b.m).padStart(2, '0')}-${String(b.d).padStart(2, '0')}`;
+  }
+  if (eraMode === 'wareki' && w) {
+    return `${w.label}年（${b.y}年）${b.m}月${b.d}日生`;
+  }
+  return `${b.y}年${b.m}月${b.d}日生`;
+}
+
+function formatHeaderDate(dateStr, eraMode, lang) {
+  const d = parseIsoDate(dateStr);
+  if (!d) return '';
+  const w = toWareki(d.y, d.m, d.d);
+  if (lang === 'en') {
+    const base = `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+    return eraMode === 'wareki' && w ? `${w.eraEn} ${w.eraYear} (${base})` : base;
+  }
+  if (eraMode === 'wareki' && w) {
+    return `${w.label}年 ${d.m}月 ${d.d}日 現在`;
+  }
+  return `${d.y}年 ${d.m}月 ${d.d}日 現在`;
+}
+
+function calcEducationTimeline(options = {}) {
+  const b = parseIsoDate(options.birthDate);
+  if (!b || b.y < 1920 || b.y > 2025) return null;
+  const ronin = Math.max(0, Math.min(5, Number(options.roninYears) || 0));
+  const level = options.level || 'university';
+  const includeElementary = Boolean(options.includeElementary);
+
+  // School Education Act: Apr 2 (Y) through Apr 1 (Y+1) belong to cohort Y.
+  const isHayaumare = b.m < 4 || (b.m === 4 && b.d === 1);
+  const cohortYear = isHayaumare ? b.y - 1 : b.y;
+
+  const items = [];
+  const push = (year, month, ja) => {
+    const w = toWareki(year, month, month === 4 ? 1 : 25);
+    items.push({
+      year: String(year),
+      month: String(month),
+      wareki: w ? w.label : String(year),
+      textJa: ja
+    });
+  };
+
+  if (includeElementary) {
+    push(cohortYear + 7, 4, '〇〇市立〇〇小学校 入学');
+    push(cohortYear + 13, 3, '〇〇市立〇〇小学校 卒業');
+    push(cohortYear + 13, 4, '〇〇市立〇〇中学校 入学');
+  }
+  push(cohortYear + 16, 3, '〇〇市立〇〇中学校 卒業');
+  push(cohortYear + 16, 4, '〇〇県立〇〇高等学校 入学');
+  push(cohortYear + 19, 3, '〇〇県立〇〇高等学校 卒業');
+
+  const postEntry = cohortYear + 19 + ronin;
+  if (level === 'vocational') {
+    push(postEntry, 4, '〇〇専門学校 〇〇学科 入学');
+    push(postEntry + 2, 3, '〇〇専門学校 〇〇学科 卒業');
+  } else if (level === 'junior_college') {
+    push(postEntry, 4, '〇〇短期大学 〇〇科 入学');
+    push(postEntry + 2, 3, '〇〇短期大学 〇〇科 卒業');
+  } else if (level === 'university' || level === 'masters') {
+    push(postEntry, 4, '〇〇大学 〇〇学部 〇〇学科 入学');
+    push(postEntry + 4, 3, '〇〇大学 〇〇学部 〇〇学科 卒業');
+    if (level === 'masters') {
+      push(postEntry + 4, 4, '〇〇大学大学院 〇〇研究科 修士課程 入学');
+      push(postEntry + 6, 3, '〇〇大学大学院 〇〇研究科 修士課程 修了');
+    }
+  }
+
+  return { cohortYear, isHayaumare, items };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    toWareki,
+    formatResumeYear,
+    parseIsoDate,
+    calcAge,
+    formatBirthWareki,
+    formatHeaderDate,
+    calcEducationTimeline
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STORAGE_KEY = 'jp-rirekisho.state';
+const LANG_KEY = 'jp-rirekisho.language';
+
+// Global error fallback so unexpected runtime faults never trap the user on a dead screen.
+function showFatalBanner(message) {
+  const banner = el('errorBanner');
+  const txt = el('errorText');
+  if (banner && txt) {
+    txt.textContent = message || 'Unexpected error. You can reset and reload.';
+    banner.hidden = false;
+  }
+}
+window.addEventListener('error', event => showFatalBanner(event.message));
+window.addEventListener('unhandledrejection', event => showFatalBanner(String(event.reason?.message || event.reason || 'Error')));
+if (el('errorReset')) {
+  el('errorReset').onclick = () => {
+    try { localStorage.removeItem('archive:jp-rirekisho:v003:' + STORAGE_KEY); } catch {}
+    history.go(0);
+  };
+}
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:jp-rirekisho:v003:' + LANG_KEY)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function todayIso() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function defaultState() {
+  return {
+    schemaVersion: 1,
+    paper: 'A4',
+    era: 'wareki',
+    resumeDate: todayIso(),
+    furigana: '',
+    fullName: '',
+    birthDate: '',
+    gender: '',
+    photoData: '',
+    photoCrop: 'center',
+    postalCode: '',
+    addressFurigana: '',
+    address: '',
+    phone: '',
+    email: '',
+    sameContact: true,
+    contactPostal: '',
+    contactFurigana: '',
+    contactAddress: '',
+    contactPhone: '',
+    contactEmail: '',
+    eduLevel: 'university',
+    roninYears: 0,
+    includeElementary: false,
+    education: [],
+    work: [],
+    licenses: [],
+    motivation: '',
+    wishes: '',
+    showExtraBoxes: false,
+    commuteTime: '',
+    dependents: '',
+    spouse: '',
+    spouseDependent: ''
+  };
+}
+
+function sanitizeRows(rows) {
+  if (!Array.isArray(rows)) return [];
+  return rows.slice(0, 40).map(r => ({
+    year: String(r?.year ?? '').slice(0, 12),
+    month: String(r?.month ?? '').slice(0, 4),
+    text: String(r?.text ?? '').slice(0, 180)
+  }));
+}
+
+function loadState() {
+  const base = defaultState();
+  try {
+    const raw = localStorage.getItem('archive:jp-rirekisho:v003:' + STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return base;
+    for (const key of Object.keys(base)) {
+      if (key === 'schemaVersion') continue;
+      if (key === 'education' || key === 'work' || key === 'licenses') {
+        base[key] = sanitizeRows(parsed[key]);
+      } else if (typeof base[key] === 'boolean') {
+        if (typeof parsed[key] === 'boolean') base[key] = parsed[key];
+      } else if (typeof base[key] === 'number') {
+        const n = Number(parsed[key]);
+        if (Number.isFinite(n)) base[key] = n;
+      } else if (typeof parsed[key] === 'string') {
+        if (key === 'photoData') {
+          base[key] = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(parsed[key]) ? parsed[key] : '';
+        } else {
+          base[key] = parsed[key].slice(0, 3000);
+        }
+      }
+    }
+    if (base.paper !== 'B5') base.paper = 'A4';
+    if (base.era !== 'seireki') base.era = 'wareki';
+    if (base.photoCrop !== 'top') base.photoCrop = 'center';
+  } catch {}
+  return base;
+}
+
+let state = loadState();
+let sessionEdited = false;
+let undoSnapshot = null;
+let toastTimer = null;
+let rawPhotoImage = null;
+let clearConfirmTimer = null;
+let clearConfirming = false;
+
+function hasPendingEdits() {
+  return sessionEdited;
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:jp-rirekisho:v003:' + STORAGE_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+function hideToast() {
+  const toast = el('toast');
+  clearTimeout(toastTimer);
+  if (typeof toast.hidePopover === 'function') {
+    try { toast.hidePopover(); } catch {}
+  }
+  toast.hidden = true;
+}
+
+function showToast(msg, withUndo = false) {
+  const toast = el('toast');
+  const txt = el('toastMsg');
+  const undoBtn = el('toastUndo');
+  clearTimeout(toastTimer);
+  txt.textContent = msg;
+  undoBtn.hidden = !withUndo;
+  toast.hidden = false;
+  if (typeof toast.showPopover === 'function') {
+    try { toast.showPopover(); } catch {}
+  }
+  toastTimer = setTimeout(() => {
+    hideToast();
+    undoSnapshot = null;
+  }, withUndo ? 5500 : 2500);
+}
+
+el('toastUndo').onclick = () => {
+  if (!undoSnapshot) return;
+  state = undoSnapshot;
+  undoSnapshot = null;
+  hideToast();
+  saveState();
+  syncInputsFromState();
+  renderAll();
+};
+
+function resetClearConfirm() {
+  clearTimeout(clearConfirmTimer);
+  clearConfirming = false;
+  const btn = el('clearAll');
+  if (btn) {
+    const t = messages[currentLang()] || messages.en;
+    btn.classList.remove('confirming');
+    btn.textContent = t.clear;
+  }
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const k = node.dataset.text;
+    if (t[k] !== undefined) node.textContent = t[k];
+  }
+  for (const node of document.querySelectorAll('[data-html]')) {
+    const k = node.dataset.html;
+    if (t[k] !== undefined) node.innerHTML = t[k];
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'jp-rirekisho', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  resetClearConfirm();
+  updateMobileBottomLabel();
+  renderAll();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:jp-rirekisho:v003:' + LANG_KEY, choice);
+    else localStorage.removeItem('archive:jp-rirekisho:v003:' + LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+// Mobile tab switching & bottom thumb bar
+function updateMobileBottomLabel() {
+  const btn = el('mobileToggleView');
+  if (!btn) return;
+  const t = messages[currentLang()] || messages.en;
+  const isEdit = el('workspace').dataset.view !== 'preview';
+  btn.textContent = isEdit ? t.tabPreview : t.mobileBackToEdit;
+}
+
+function setMobileView(view, scrollTop = false) {
+  el('workspace').dataset.view = view;
+  const isEdit = view === 'edit';
+  el('tabEdit').classList.toggle('active', isEdit);
+  el('tabEdit').setAttribute('aria-selected', String(isEdit));
+  el('tabPreview').classList.toggle('active', !isEdit);
+  el('tabPreview').setAttribute('aria-selected', String(!isEdit));
+  updateMobileBottomLabel();
+  if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (!isEdit) requestAnimationFrame(checkSheetOverflow);
+}
+el('tabEdit').onclick = () => setMobileView('edit');
+el('tabPreview').onclick = () => setMobileView('preview');
+el('mobileToggleView').onclick = () => {
+  const next = el('workspace').dataset.view === 'preview' ? 'edit' : 'preview';
+  setMobileView(next, true);
+};
+el('mobilePrintBtn').onclick = () => window.print();
+
+// Paper size & Era toggles
+function updateToggles() {
+  const isA4 = state.paper === 'A4';
+  el('paperA4').classList.toggle('active', isA4);
+  el('paperA4').setAttribute('aria-pressed', String(isA4));
+  el('paperB5').classList.toggle('active', !isA4);
+  el('paperB5').setAttribute('aria-pressed', String(!isA4));
+  el('sheetWrap').dataset.paper = state.paper;
+  el('printPageStyle').textContent = state.paper === 'B5'
+    ? '@page { size: B5 portrait; margin: 9mm; }'
+    : '@page { size: A4 portrait; margin: 10mm; }';
+
+  const isWareki = state.era === 'wareki';
+  el('eraWareki').classList.toggle('active', isWareki);
+  el('eraWareki').setAttribute('aria-pressed', String(isWareki));
+  el('eraSeireki').classList.toggle('active', !isWareki);
+  el('eraSeireki').setAttribute('aria-pressed', String(!isWareki));
+}
+
+el('paperA4').onclick = () => { state.paper = 'A4'; sessionEdited = true; saveState(); renderAll(); };
+el('paperB5').onclick = () => { state.paper = 'B5'; sessionEdited = true; saveState(); renderAll(); };
+el('eraWareki').onclick = () => { state.era = 'wareki'; sessionEdited = true; saveState(); renderAll(); };
+el('eraSeireki').onclick = () => { state.era = 'seireki'; sessionEdited = true; saveState(); renderAll(); };
+
+// Direct field bindings
+const SIMPLE_FIELDS = [
+  'resumeDate', 'gender', 'furigana', 'fullName', 'birthDate', 'photoCrop',
+  'postalCode', 'addressFurigana', 'address', 'phone', 'email',
+  'contactPostal', 'contactFurigana', 'contactAddress', 'contactPhone', 'contactEmail',
+  'eduLevel', 'roninYears', 'motivation', 'wishes',
+  'commuteTime', 'dependents', 'spouse', 'spouseDependent'
+];
+
+function updateRoninDisabled() {
+  const roninEl = el('roninYears');
+  if (!roninEl) return;
+  const isHigh = state.eduLevel === 'highschool';
+  roninEl.disabled = isHigh;
+}
+
+function syncInputsFromState() {
+  for (const id of SIMPLE_FIELDS) {
+    const node = el(id);
+    if (!node) continue;
+    node.value = String(state[id] ?? '');
+  }
+  el('sameContact').checked = Boolean(state.sameContact);
+  el('contactFields').hidden = Boolean(state.sameContact);
+  el('includeElementary').checked = Boolean(state.includeElementary);
+  el('showExtraBoxes').checked = Boolean(state.showExtraBoxes);
+  el('extraFields').hidden = !state.showExtraBoxes;
+  updateRoninDisabled();
+  updatePhotoEditor();
+}
+
+for (const id of SIMPLE_FIELDS) {
+  const node = el(id);
+  if (!node) continue;
+  const handler = () => {
+    state[id] = id === 'roninYears' ? Number(node.value) || 0 : node.value;
+    sessionEdited = true;
+    if (id === 'eduLevel') updateRoninDisabled();
+    if (id === 'photoCrop') {
+      if (rawPhotoImage) {
+        cropAndSavePhoto(rawPhotoImage);
+        return;
+      }
+      if (state.photoData) {
+        const t = messages[currentLang()] || messages.en;
+        showToast(t.photoReuploadHint, false);
+      }
+    }
+    saveState();
+    renderAll();
+  };
+  node.addEventListener('input', handler);
+  node.addEventListener('change', handler);
+}
+
+for (const id of ['postalCode', 'contactPostal']) {
+  const node = el(id);
+  if (!node) continue;
+  node.addEventListener('blur', () => {
+    const digits = node.value.replace(/\D/g, '');
+    if (digits.length === 7 && !node.value.includes('-')) {
+      const formatted = digits.slice(0, 3) + '-' + digits.slice(3);
+      node.value = formatted;
+      state[id] = formatted;
+      saveState();
+      renderPreview();
+    }
+  });
+}
+
+el('sameContact').onchange = () => {
+  state.sameContact = el('sameContact').checked;
+  el('contactFields').hidden = state.sameContact;
+  sessionEdited = true;
+  saveState();
+  renderAll();
+};
+
+el('includeElementary').onchange = () => {
+  state.includeElementary = el('includeElementary').checked;
+  sessionEdited = true;
+  saveState();
+  renderCalcInfo();
+};
+
+el('showExtraBoxes').onchange = () => {
+  state.showExtraBoxes = el('showExtraBoxes').checked;
+  el('extraFields').hidden = !state.showExtraBoxes;
+  sessionEdited = true;
+  saveState();
+  renderAll();
+};
+
+el('btnToday').onclick = () => {
+  state.resumeDate = todayIso();
+  el('resumeDate').value = state.resumeDate;
+  sessionEdited = true;
+  saveState();
+  renderAll();
+};
+
+// Local 3:4 photo cropping in browser canvas (zero upload)
+function updatePhotoEditor() {
+  const img = el('editorPhotoImg');
+  const ph = el('editorPhotoPlaceholder');
+  const rm = el('removePhoto');
+  if (state.photoData) {
+    img.setAttribute('src', state.photoData);
+    img.style.objectPosition = state.photoCrop === 'top' ? '50% 15%' : '50% 50%';
+    img.hidden = false;
+    ph.hidden = true;
+    rm.hidden = false;
+  } else {
+    img.removeAttribute('src');
+    img.hidden = true;
+    ph.hidden = false;
+    rm.hidden = true;
+  }
+}
+
+function cropAndSavePhoto(img) {
+  const targetW = 360, targetH = 480;
+  const canvas = document.createElement('canvas');
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, targetW, targetH);
+  const srcRatio = img.width / img.height;
+  const dstRatio = targetW / targetH;
+  let sx = 0, sy = 0, sw = img.width, sh = img.height;
+  if (srcRatio > dstRatio) {
+    sw = img.height * dstRatio;
+    sx = (img.width - sw) / 2;
+  } else {
+    sh = img.width / dstRatio;
+    sy = state.photoCrop === 'top' ? (img.height - sh) * 0.12 : (img.height - sh) / 2;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+  state.photoData = canvas.toDataURL('image/jpeg', 0.85);
+  sessionEdited = true;
+  saveState();
+  updatePhotoEditor();
+  renderPreview();
+}
+
+el('photoInput').onchange = event => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      rawPhotoImage = img;
+      cropAndSavePhoto(img);
+    };
+    img.setAttribute('src', String(reader.result || ''));
+  };
+  reader.readAsDataURL(file);
+};
+
+el('removePhoto').onclick = () => {
+  rawPhotoImage = null;
+  state.photoData = '';
+  sessionEdited = true;
+  saveState();
+  updatePhotoEditor();
+  renderPreview();
+};
+
+// Dynamic row lists (Education, Work, Licenses)
+function renderRowEditors() {
+  const t = messages[currentLang()] || messages.en;
+  renderList('eduRows', 'education', t);
+  renderList('workRows', 'work', t);
+  renderList('licenseRows', 'licenses', t);
+}
+
+function renderList(containerId, key, t) {
+  const host = el(containerId);
+  const rows = state[key];
+  host.replaceChildren();
+  rows.forEach((item, index) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'entry-item';
+
+    const yInput = document.createElement('input');
+    yInput.type = 'text';
+    yInput.value = item.year;
+    yInput.placeholder = t.colYear;
+    yInput.setAttribute('aria-label', t.colYear);
+    yInput.oninput = () => {
+      item.year = yInput.value;
+      eraHint.textContent = formatRowHint(item.year, item.month);
+      sessionEdited = true;
+      saveState();
+      renderPreview();
+    };
+
+    const mInput = document.createElement('input');
+    mInput.type = 'text';
+    mInput.value = item.month;
+    mInput.placeholder = t.colMonth;
+    mInput.setAttribute('aria-label', t.colMonth);
+    mInput.oninput = () => {
+      item.month = mInput.value;
+      eraHint.textContent = formatRowHint(item.year, item.month);
+      sessionEdited = true;
+      saveState();
+      renderPreview();
+    };
+
+    const placeholderHint = document.createElement('span');
+    placeholderHint.className = 'entry-placeholder-hint';
+    placeholderHint.textContent = t.placeholderHint;
+
+    const syncPlaceholderState = () => {
+      const hasPh = String(item.text || '').includes('〇〇');
+      wrap.classList.toggle('has-placeholder', hasPh);
+      placeholderHint.hidden = !hasPh;
+    };
+    syncPlaceholderState();
+
+    const dInput = document.createElement('input');
+    dInput.type = 'text';
+    dInput.value = item.text;
+    dInput.placeholder = t.colDetail;
+    dInput.setAttribute('aria-label', t.colDetail);
+    dInput.oninput = () => {
+      item.text = dInput.value;
+      syncPlaceholderState();
+      sessionEdited = true;
+      saveState();
+      renderPreview();
+    };
+
+    const ctrls = document.createElement('div');
+    ctrls.className = 'entry-controls';
+
+    const up = document.createElement('button');
+    up.type = 'button';
+    up.className = 'btn-mini';
+    up.textContent = '↑';
+    up.setAttribute('aria-label', t.btnMoveUp);
+    up.disabled = index === 0;
+    up.onclick = () => {
+      if (index === 0) return;
+      [rows[index - 1], rows[index]] = [rows[index], rows[index - 1]];
+      sessionEdited = true;
+      saveState();
+      renderAll();
+    };
+
+    const down = document.createElement('button');
+    down.type = 'button';
+    down.className = 'btn-mini';
+    down.textContent = '↓';
+    down.setAttribute('aria-label', t.btnMoveDown);
+    down.disabled = index === rows.length - 1;
+    down.onclick = () => {
+      if (index === rows.length - 1) return;
+      [rows[index + 1], rows[index]] = [rows[index], rows[index + 1]];
+      sessionEdited = true;
+      saveState();
+      renderAll();
+    };
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'btn-mini btn-danger';
+    del.textContent = '×';
+    del.setAttribute('aria-label', t.btnDelete);
+    del.onclick = () => {
+      rows.splice(index, 1);
+      sessionEdited = true;
+      saveState();
+      renderAll();
+    };
+
+    const eraHint = document.createElement('span');
+    eraHint.className = 'entry-era-badge';
+    eraHint.textContent = formatRowHint(item.year, item.month);
+
+    ctrls.append(up, down, del);
+    wrap.append(yInput, mInput, dInput, ctrls, eraHint, placeholderHint);
+    host.append(wrap);
+  });
+}
+
+function formatRowHint(year, month) {
+  const raw = String(year ?? '').trim();
+  if (!/^\d{4}$/.test(raw)) return '';
+  const w = formatResumeYear(raw, month, 'wareki');
+  return `${raw} → ${w}`;
+}
+
+el('btnAddEdu').onclick = () => {
+  state.education.push({ year: '', month: '', text: '' });
+  sessionEdited = true;
+  saveState();
+  renderAll();
+};
+
+el('btnAddWork').onclick = () => {
+  state.work.push({ year: '', month: '', text: '' });
+  sessionEdited = true;
+  saveState();
+  renderAll();
+};
+
+el('btnWorkNone').onclick = () => {
+  state.work.push({ year: '', month: '', text: 'なし' });
+  sessionEdited = true;
+  saveState();
+  renderAll();
+};
+
+el('btnWorkCurrent').onclick = () => {
+  state.work.push({ year: '', month: '', text: '現在に至る' });
+  sessionEdited = true;
+  saveState();
+  renderAll();
+};
+
+el('btnAddLicense').onclick = () => {
+  state.licenses.push({ year: '', month: '', text: '' });
+  sessionEdited = true;
+  saveState();
+  renderAll();
+};
+
+for (const id of ['btnLicDrive', 'btnLicToeic', 'btnLicJlpt']) {
+  el(id).onclick = () => {
+    state.licenses.push({ year: '', month: '', text: el(id).dataset.preset });
+    sessionEdited = true;
+    saveState();
+    renderAll();
+  };
+}
+
+el('btnWishDefault').onclick = () => {
+  state.wishes = '貴社規定に従います';
+  el('wishes').value = state.wishes;
+  sessionEdited = true;
+  saveState();
+  renderPreview();
+};
+
+// Wareki & Education timeline calculator
+function renderCalcInfo() {
+  const lang = currentLang();
+  const t = messages[lang] || messages.en;
+  const age = calcAge(state.birthDate, state.resumeDate);
+  const birthText = formatBirthWareki(state.birthDate, state.era, lang);
+  if (birthText) {
+    el('birthSummary').textContent = age !== null
+      ? `${birthText} (${t.sheetAgePrefix}${age}${t.sheetAgeSuffix})`
+      : birthText;
+  } else {
+    el('birthSummary').textContent = '—';
+  }
+
+  const calc = calcEducationTimeline({
+    birthDate: state.birthDate,
+    level: state.eduLevel,
+    roninYears: state.roninYears,
+    includeElementary: state.includeElementary
+  });
+  if (!calc) {
+    el('cohortBadge').textContent = '';
+    el('calcPreviewText').textContent = t.calcNeedBirth;
+    return;
+  }
+  el('cohortBadge').textContent = calc.isHayaumare ? t.hayaumareNote : t.standardCohortNote;
+  const last = calc.items[calc.items.length - 1];
+  const first = calc.items[0];
+  el('calcPreviewText').textContent =
+    `${first.wareki} (${first.year}) ${first.month}月 → ${last.wareki} (${last.year}) ${last.month}月`;
+}
+
+el('btnCalcEdu').onclick = () => {
+  const t = messages[currentLang()] || messages.en;
+  const calc = calcEducationTimeline({
+    birthDate: state.birthDate,
+    level: state.eduLevel,
+    roninYears: state.roninYears,
+    includeElementary: state.includeElementary
+  });
+  if (!calc) {
+    showToast(t.calcNeedBirth, false);
+    el('birthDate').focus();
+    return;
+  }
+  const hadExisting = state.education.length > 0;
+  if (hadExisting) undoSnapshot = structuredClone(state);
+  state.education = calc.items.map(item => ({
+    year: item.year,
+    month: item.month,
+    text: item.textJa
+  }));
+  sessionEdited = true;
+  saveState();
+  renderAll();
+  showToast(t.calcApplied, hadExisting);
+};
+
+// Sample data & Clear with Undo
+el('loadSample').onclick = () => {
+  const t = messages[currentLang()] || messages.en;
+  undoSnapshot = structuredClone(state);
+  state = {
+    ...defaultState(),
+    paper: state.paper,
+    era: state.era,
+    resumeDate: todayIso(),
+    furigana: 'やまだ たろう',
+    fullName: '山田 太郎',
+    birthDate: '1998-03-15',
+    gender: '',
+    postalCode: '150-0001',
+    addressFurigana: 'とうきょうとしぶやくじんぐうまえ',
+    address: '東京都渋谷区神宮前1-2-3 メゾン神宮前204',
+    phone: '090-1234-5678',
+    email: 'taro.yamada@example.jp',
+    sameContact: true,
+    eduLevel: 'university',
+    roninYears: 0,
+    includeElementary: false,
+    education: [
+      { year: '2013', month: '3', text: '渋谷区立原宿外苑中学校 卒業' },
+      { year: '2013', month: '4', text: '東京都立青山高等学校 入学' },
+      { year: '2016', month: '3', text: '東京都立青山高等学校 卒業' },
+      { year: '2016', month: '4', text: '早稲田大学 商学部 入学' },
+      { year: '2020', month: '3', text: '早稲田大学 商学部 卒業' }
+    ],
+    work: [
+      { year: '2020', month: '4', text: '株式会社サンプル商事 入社' },
+      { year: '2023', month: '9', text: '一身上の都合により退社' },
+      { year: '2023', month: '10', text: '株式会社〇〇テクノロジー 入社' },
+      { year: '', month: '', text: '現在に至る' }
+    ],
+    licenses: [
+      { year: '2019', month: '8', text: '普通自動車第一種運転免許 取得' },
+      { year: '2022', month: '11', text: 'TOEIC 公開テスト 820点 取得' }
+    ],
+    motivation: 'これまで4年間、法人向けSaaSのカスタマーサクセスおよび業務改善提案に従事し、顧客継続率96%の維持に貢献してまいりました。現場の課題を数値で整理し、実行可能な改善策を粘り強く推進する力を貴社の事業成長に活かしたく志望いたします。',
+    wishes: '貴社規定に従います',
+    showExtraBoxes: false
+  };
+  sessionEdited = true;
+  saveState();
+  syncInputsFromState();
+  renderAll();
+  showToast(t.sampleLoaded, true);
+};
+
+el('clearAll').onclick = () => {
+  const t = messages[currentLang()] || messages.en;
+  const btn = el('clearAll');
+  if (!clearConfirming) {
+    clearConfirming = true;
+    btn.classList.add('confirming');
+    btn.textContent = t.clearConfirm;
+    clearTimeout(clearConfirmTimer);
+    clearConfirmTimer = setTimeout(resetClearConfirm, 3500);
+    return;
+  }
+  resetClearConfirm();
+  rawPhotoImage = null;
+  undoSnapshot = structuredClone(state);
+  state = { ...defaultState(), paper: state.paper, era: state.era };
+  sessionEdited = true;
+  saveState();
+  syncInputsFromState();
+  renderAll();
+  showToast(t.clearedToast, true);
+};
+
+el('printResume').onclick = () => {
+  window.print();
+};
+
+// Share clean tool URL (no personal resume data ever included)
+el('shareTool').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code] || messages.en;
+  const cleanUrl = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/jp-rirekisho/?lang=' + code
+    : location.origin + location.pathname + '?lang=' + code;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t.appTitle, text: t.shareText, url: cleanUrl });
+      return;
+    } catch {}
+  }
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(cleanUrl);
+      showToast(t.shareCopied, false);
+      return;
+    } catch {}
+  }
+  showToast(cleanUrl, false);
+};
+
+// Build authentic JIS Resume preview sheets via safe DOM creation
+function makeEl(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function buildTimelineRows() {
+  const jp = messages.ja;
+  const rows = [];
+  if (state.education.length) {
+    rows.push({ kind: 'center', text: jp.sheetEduCenter });
+    for (const r of state.education) {
+      rows.push({
+        kind: 'entry',
+        year: formatResumeYear(r.year, r.month, state.era),
+        month: r.month,
+        text: r.text
+      });
+    }
+  }
+  if (state.work.length) {
+    rows.push({ kind: 'center', text: jp.sheetWorkCenter });
+    for (const r of state.work) {
+      rows.push({
+        kind: 'entry',
+        year: formatResumeYear(r.year, r.month, state.era),
+        month: r.month,
+        text: r.text
+      });
+    }
+  }
+  if (rows.length) {
+    rows.push({ kind: 'right', text: jp.sheetIjou });
+  }
+  return rows;
+}
+
+function buildTable(headerText, rows, fixedCount) {
+  const jp = messages.ja;
+  const table = makeEl('table', 'jis-table');
+  const thead = document.createElement('thead');
+  const htr = document.createElement('tr');
+  const thY = makeEl('th', 'jis-col-year', jp.colYear);
+  const thM = makeEl('th', 'jis-col-month', jp.colMonth);
+  const thD = makeEl('th', 'jis-col-detail', headerText);
+  htr.append(thY, thM, thD);
+  thead.append(htr);
+  table.append(thead);
+
+  const tbody = document.createElement('tbody');
+  const total = Math.max(fixedCount, rows.length);
+  for (let i = 0; i < total; i++) {
+    const item = rows[i];
+    const tr = document.createElement('tr');
+    if (item?.kind === 'center') {
+      tr.className = 'jis-center-row';
+      tr.append(makeEl('td', 'jis-col-year', ''), makeEl('td', 'jis-col-month', ''), makeEl('td', 'jis-col-detail', item.text));
+    } else if (item?.kind === 'right') {
+      tr.className = 'jis-right-row';
+      tr.append(makeEl('td', 'jis-col-year', ''), makeEl('td', 'jis-col-month', ''), makeEl('td', 'jis-col-detail', item.text));
+    } else {
+      tr.append(
+        makeEl('td', 'jis-col-year', item?.year || ''),
+        makeEl('td', 'jis-col-month', item?.month || ''),
+        makeEl('td', 'jis-col-detail', item?.text || '')
+      );
+    }
+    tbody.append(tr);
+  }
+  table.append(tbody);
+  return table;
+}
+
+function makeLabeledRow(label, val, extraClass = '') {
+  const row = makeEl('div', 'jis-row' + (extraClass ? ' ' + extraClass : ''));
+  row.append(makeEl('div', 'jis-cell-label', label), makeEl('div', 'jis-cell-val', val));
+  return row;
+}
+
+function checkSheetOverflow() {
+  const alertBox = el('overflowAlert');
+  if (!alertBox) return;
+  const s1 = el('sheet1');
+  const s2 = el('sheet2');
+  if (!s1 || !s2 || s1.clientHeight === 0) {
+    alertBox.hidden = true;
+    return;
+  }
+  const t = messages[currentLang()] || messages.en;
+  const overflowPages = [];
+  if (s1.scrollHeight > s1.clientHeight + 2) overflowPages.push(t.overflowPage1);
+  if (s2.scrollHeight > s2.clientHeight + 2) overflowPages.push(t.overflowPage2);
+  if (overflowPages.length) {
+    alertBox.textContent = t.overflowAlert.replace('{pages}', overflowPages.join('・'));
+    alertBox.hidden = false;
+  } else {
+    alertBox.hidden = true;
+  }
+}
+
+window.addEventListener('resize', checkSheetOverflow);
+
+function renderPreview() {
+  // Always render authentic Japanese JIS sheet formatting regardless of UI language.
+  const jp = messages.ja;
+  const s1 = el('sheet1');
+  const s2 = el('sheet2');
+  s1.replaceChildren();
+  s2.replaceChildren();
+
+  // Sheet 1 Header
+  const hRow = makeEl('div', 'jis-header-row');
+  hRow.append(makeEl('h1', 'jis-title', jp.sheetTitle));
+  hRow.append(makeEl('div', 'jis-date', formatHeaderDate(state.resumeDate, state.era, 'ja') || '　　年　　月　　日 現在'));
+  s1.append(hRow);
+
+  // Top personal info + 30x40mm Photo
+  const topGrid = makeEl('div', 'jis-top-grid');
+  const pBox = makeEl('div', 'jis-box jis-personal-block');
+
+  const furiRow = makeLabeledRow(jp.sheetFuri, state.furigana, 'jis-row-dashed');
+  const nameRow = makeEl('div', 'jis-row');
+  nameRow.append(makeEl('div', 'jis-cell-label', jp.sheetName));
+  nameRow.append(makeEl('div', 'jis-cell-val jis-name-val', state.fullName));
+
+  const birthRow = makeEl('div', 'jis-birth-row');
+  const age = calcAge(state.birthDate, state.resumeDate);
+  const birthStr = formatBirthWareki(state.birthDate, state.era, 'ja') || '　　年　　月　　日生';
+  const ageStr = age !== null ? `（${jp.sheetAgePrefix}${age}${jp.sheetAgeSuffix}）` : '（満　　歳）';
+  const bCell = makeEl('div', 'jis-birth-cell');
+  bCell.append(makeEl('span', '', birthStr), makeEl('span', '', ageStr));
+  const gCell = makeEl('div', 'jis-gender-cell', state.gender ? `${jp.sheetGender}: ${state.gender}` : '');
+  birthRow.append(bCell, gCell);
+
+  pBox.append(furiRow, nameRow, birthRow);
+
+  const photoFrame = makeEl('div', 'jis-photo-frame' + (state.photoData ? ' has-photo' : ''));
+  if (state.photoData) {
+    const img = document.createElement('img');
+    img.setAttribute('src', state.photoData);
+    img.alt = 'ID Photo';
+    img.style.objectPosition = state.photoCrop === 'top' ? '50% 15%' : '50% 50%';
+    photoFrame.append(img);
+  } else {
+    photoFrame.append(makeEl('span', 'jis-photo-empty', jp.sheetPhotoEmpty));
+  }
+  topGrid.append(pBox, photoFrame);
+  s1.append(topGrid);
+
+  // Address + Contact Grid
+  const addrGrid = makeEl('div', 'jis-addr-grid');
+
+  const pair1 = makeEl('div', 'jis-addr-pair jis-row');
+  const m1 = makeEl('div', 'jis-addr-main');
+  m1.append(makeLabeledRow(jp.sheetFuri, state.addressFurigana, 'jis-row-dashed'));
+  const aRow1 = makeEl('div', 'jis-row');
+  aRow1.append(makeEl('div', 'jis-cell-label', jp.lblAddress));
+  const aVal1 = makeEl('div', 'jis-cell-val jis-addr-val');
+  aVal1.append(makeEl('div', '', state.postalCode ? `〒 ${state.postalCode}` : '〒'));
+  aVal1.append(makeEl('div', '', state.address));
+  aRow1.append(aVal1);
+  m1.append(aRow1);
+
+  const side1 = makeEl('div', 'jis-addr-side');
+  side1.append(makeLabeledRow(jp.sheetTel, state.phone), makeLabeledRow(jp.sheetEmail, state.email));
+  pair1.append(m1, side1);
+
+  const pair2 = makeEl('div', 'jis-addr-pair');
+  const m2 = makeEl('div', 'jis-addr-main');
+  m2.append(makeLabeledRow(jp.sheetFuri, state.sameContact ? '' : state.contactFurigana, 'jis-row-dashed'));
+  const aRow2 = makeEl('div', 'jis-row');
+  aRow2.append(makeEl('div', 'jis-cell-label', jp.sheetContactLabel));
+  const aVal2 = makeEl('div', 'jis-cell-val jis-addr-val');
+  if (state.sameContact) {
+    aVal2.append(makeEl('div', '', '同上 ' + jp.sheetContactNote));
+  } else {
+    aVal2.append(makeEl('div', '', state.contactPostal ? `〒 ${state.contactPostal}` : '〒'));
+    aVal2.append(makeEl('div', '', state.contactAddress));
+  }
+  aRow2.append(aVal2);
+  m2.append(aRow2);
+
+  const side2 = makeEl('div', 'jis-addr-side');
+  side2.append(
+    makeLabeledRow(jp.sheetTel, state.sameContact ? '' : state.contactPhone),
+    makeLabeledRow(jp.sheetEmail, state.sameContact ? '' : state.contactEmail)
+  );
+  pair2.append(m2, side2);
+
+  addrGrid.append(pair1, pair2);
+  s1.append(addrGrid);
+
+  // Education & Work split across Sheet 1 (13 rows) and Sheet 2 (6 rows)
+  const timeline = buildTimelineRows();
+  const s1Capacity = 13;
+  const s1Rows = timeline.slice(0, s1Capacity);
+  const s2Rows = timeline.slice(s1Capacity);
+  s1.append(buildTable(jp.sheetEduWorkHeader, s1Rows, s1Capacity));
+
+  // Sheet 2 Stack
+  const stack = makeEl('div', 'jis-sheet2-stack');
+  stack.append(buildTable(jp.sheetEduWorkHeader, s2Rows, 6));
+
+  const licRows = state.licenses.map(r => ({
+    kind: 'entry',
+    year: formatResumeYear(r.year, r.month, state.era),
+    month: r.month,
+    text: r.text
+  }));
+  if (licRows.length) licRows.push({ kind: 'right', text: jp.sheetIjou });
+  stack.append(buildTable(jp.sheetLicensesHeader, licRows, 6));
+
+  const motBox = makeEl('div', 'jis-text-box');
+  motBox.append(makeEl('div', 'jis-text-box-head', jp.sheetMotivationHeader));
+  motBox.append(makeEl('div', 'jis-text-box-body', state.motivation));
+  stack.append(motBox);
+
+  if (state.showExtraBoxes) {
+    const ex = makeEl('div', 'jis-extra-grid');
+    const c1 = makeEl('div', 'jis-extra-cell');
+    c1.append(makeEl('div', 'jis-extra-head', jp.sheetCommuteHeader), makeEl('div', 'jis-extra-val', state.commuteTime || jp.sheetHours));
+    const c2 = makeEl('div', 'jis-extra-cell');
+    c2.append(makeEl('div', 'jis-extra-head', jp.sheetDepHeader), makeEl('div', 'jis-extra-val', (state.dependents !== '' ? state.dependents : '　') + ' ' + jp.sheetPersons));
+    const c3 = makeEl('div', 'jis-extra-cell');
+    c3.append(makeEl('div', 'jis-extra-head', jp.sheetSpouseHeader), makeEl('div', 'jis-extra-val', state.spouse || '有 ・ 無'));
+    const c4 = makeEl('div', 'jis-extra-cell');
+    c4.append(makeEl('div', 'jis-extra-head', jp.sheetSpouseDepHeader), makeEl('div', 'jis-extra-val', state.spouseDependent || '有 ・ 無'));
+    ex.append(c1, c2, c3, c4);
+    stack.append(ex);
+  }
+
+  const wishBox = makeEl('div', 'jis-text-box');
+  wishBox.append(makeEl('div', 'jis-text-box-head', jp.sheetWishesHeader));
+  wishBox.append(makeEl('div', 'jis-text-box-body', state.wishes));
+  stack.append(wishBox);
+
+  s2.append(stack);
+  requestAnimationFrame(checkSheetOverflow);
+}
+
+function renderAll() {
+  updateToggles();
+  renderCalcInfo();
+  renderRowEditors();
+  renderPreview();
+}
+
+syncInputsFromState();
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'jp-rirekisho-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
