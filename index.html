@@ -1,16 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="JP">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="Offline zero-upload Japanese JIS A4/B5 resume builder with automatic Western-to-Wareki education timeline calculator, local 30x40mm photo cropper, and clean PDF print.">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="JIS Resume (Japan) — Offline Zero-Upload Rirekisho">
-  <meta property="og:description" content="Build and print a standard Japanese JIS A4/B5 resume offline with automatic Wareki (Reiwa/Heisei/Showa) education timeline calculation. Zero signup, zero upload.">
-  <title>JIS Resume (Japan)</title>
+  <meta name="description" content="Create a Japanese resume with an English interface. Estimate school dates, crop your photo and print on A4 or B5, or save as PDF. Your entries stay in this browser.">
+  <title>Japanese Resume Builder (Rirekisho) – A4 & B5 PDF</title>
   <!-- web:head -->
+  <link rel="canonical" href="https://peterkuo.github.io/jp-rirekisho/">
+  <link rel="alternate" hreflang="ja" href="https://peterkuo.github.io/jp-rirekisho/ja.html">
+  <link rel="alternate" hreflang="en" href="https://peterkuo.github.io/jp-rirekisho/">
+  <link rel="alternate" hreflang="x-default" href="https://peterkuo.github.io/jp-rirekisho/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://peterkuo.github.io/jp-rirekisho/">
+  <meta property="og:title" content="Japanese Resume Builder (Rirekisho) – A4 & B5 PDF">
+  <meta property="og:description" content="Create a Japanese resume with an English interface. Estimate school dates, crop your photo and print on A4 or B5, or save as PDF. Your entries stay in this browser.">
+  <meta property="og:image" content="https://peterkuo.github.io/jp-rirekisho/icons/app-512.png">
+  <meta name="twitter:card" content="summary">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
@@ -34,7 +41,7 @@
   <div class="app-shell">
     <header class="topbar no-print">
       <div class="brand">
-        <strong data-text="appTitle">JIS Resume (Japan)</strong>
+        <h1 data-text="appTitle">Japanese Resume Builder</h1>
         <span class="version-line" dir="ltr">
           <small id="version"></small><small class="beta-tag"> · Beta</small><small class="byline"> by TaiOne</small>
         </span>
@@ -45,6 +52,7 @@
       </div>
     </header>
 
+    <p class="seo-summary no-print" data-text="summary">Create a Japanese resume with an English interface. Estimate school dates, crop your photo and print on A4 or B5, or save as PDF. Your entries stay in this browser.</p>
     <div class="toolbar no-print" role="region" aria-label="Document Controls">
       <div class="toolbar-group">
         <div class="segmented" role="group" aria-label="Paper size">
@@ -91,7 +99,7 @@
               <label class="field">
                 <span data-text="lblGender">Gender (Optional)</span>
                 <select id="gender">
-                  <option value="" data-text="optGenderNone">Unspecified (MHLW Standard)</option>
+                  <option value="" data-text="optGenderNone">Unspecified</option>
                   <option value="男" data-text="optGenderMale">Male (男)</option>
                   <option value="女" data-text="optGenderFemale">Female (女)</option>
                 </select>
@@ -296,7 +304,7 @@
 
             <label class="check-row">
               <input id="showExtraBoxes" type="checkbox">
-              <span data-text="lblShowExtra">Show Commute &amp; Dependents (Classic JIS)</span>
+              <span data-text="lblShowExtra">Show Commute &amp; Dependents</span>
             </label>
 
             <div id="extraFields" class="sub-box" hidden>
@@ -341,7 +349,7 @@
         </div>
       </section>
 
-      <section class="preview-pane" id="previewPane" aria-label="JIS Resume Print Preview">
+      <section class="preview-pane" id="previewPane" aria-label="Resume Print Preview">
         <div id="overflowAlert" class="overflow-alert no-print" role="status" aria-live="polite" hidden></div>
         <div class="sheet-wrap" id="sheetWrap" data-paper="A4">
           <article class="jis-sheet" id="sheet1" aria-label="Page 1"></article>
@@ -349,7 +357,7 @@
         </div>
 
         <aside class="disclaimer-box no-print" aria-label="Disclaimer">
-          <strong data-text="disclaimerTitle">Disclaimer &amp; Official Standards</strong>
+          <strong data-text="disclaimerTitle">Notes and references</strong>
           <p data-text="disclaimerBody"></p>
         </aside>
       </section>
@@ -414,6 +422,9 @@
     <p data-text="installApple"></p>
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
+    <p><a href="https://peterkuo.github.io/jp-rirekisho/ja.html" lang="ja">日本語</a> · <a href="https://peterkuo.github.io/jp-rirekisho/?lang=en" lang="en">English</a></p>
+    <p><a href="https://peterkuo.github.io/webApps/about/jp-rirekisho/" lang="en">About this tool</a> · <a href="https://peterkuo.github.io/webApps/about/zh-tw/jp-rirekisho/" lang="zh-TW">工具介紹</a> · <a href="https://peterkuo.github.io/webApps/about/ja/jp-rirekisho/" lang="ja">使い方</a></p>
+    <p><a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne</a></p>
     <!-- /web:install -->
 
     <footer>

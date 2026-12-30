@@ -399,3 +399,20 @@ test('v002 review fixes: print unclipped, photo recrop, authentic JP sheet, safe
   assert.match(html, /id="overflowAlert"/);
   assert.match(html, /id="toast"[^>]*popover="manual"/);
 });
+
+test('Japanese and English entry points stay paired', async () => {
+  const { japanesePage } = await import('./japanese.mjs');
+  assert.equal(read('ja.html'), japanesePage());
+  for (const [lang, file, path] of [['ja','ja.html','ja.html'],['en','index.html','']]) {
+    const html = read(file);
+    const root = 'https://peterkuo.github.io/jp-rirekisho/';
+    assert.ok(html.includes('<html lang="'+lang+'"'));
+    assert.ok(html.includes('<h1 data-text="appTitle">'+messages[lang].appTitle+'</h1>'));
+    assert.ok(html.includes('rel="canonical" href="'+root+path+'"'));
+    assert.ok(html.includes('hreflang="ja" href="'+root+'ja.html"'));
+    assert.ok(html.includes('hreflang="en" href="'+root+'"'));
+    assert.ok(read('sitemap.xml').includes('<loc>'+root+path+'</loc>'));
+    assert.ok(html.includes('<title>'+messages[lang].pageTitle+'</title>'));
+    assert.doesNotMatch(html,/JIS/);
+  }
+});

@@ -93,3 +93,9 @@ node ../webapp-kit/tools/stability-smoke.mjs jp-rirekisho
   - `node ../webapp-kit/tools/stability-smoke.mjs jp-rirekisho`：5/5 gates PASS
 
 - 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v004 · 日英搜尋入口
+
+英文首頁與日文 ja.html 共用編輯器。維護時執行 node tools/japanese.mjs、node tools/offline.mjs 和 node --test tools/verify.mjs。切換語言保留輸入，分享只帶乾淨語言入口。A4、B5 由瀏覽器列印或另存 PDF，提交時優先依雇主指定格式。
+參考厚生勞動省履歷表範例 https://jsite.mhlw.go.jp/tottori-hellowork/content/contents/002345509.pdf 。此為獨立版面，無官方認證宣稱。
+本機 Chrome 模擬手機及桌機，未驗實機或實體列印。三個 about 連結分屬產品介紹，首頁另有唯一 moreApps。既有版面、剪貼簿、法規中繼資訊警告留待另案。

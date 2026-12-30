@@ -74,7 +74,10 @@ body {
   min-width: 0;
 }
 
-.brand strong {
+.seo-summary { margin: 4px 0; font-size: .9rem; line-height: 1.45; }
+
+.brand h1 {
+  margin: 0;
   font-size: 1.15rem;
   letter-spacing: 0.01em;
   overflow-wrap: anywhere;
@@ -1134,3 +1137,5 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     print-color-adjust: exact;
   }
 }
+
+#toast[popover]:not(:popover-open) { display: none; }

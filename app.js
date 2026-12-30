@@ -24,7 +24,7 @@ if (el('errorReset')) {
 
 const language = el('language');
 const dialog = document.querySelector('dialog');
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang')) || (location.pathname.endsWith('/ja.html') ? 'ja' : '');
 try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
 el('version').textContent = RELEASE;
 language.add(new Option('', 'auto'));
@@ -191,7 +191,8 @@ function translate() {
   const t = messages[code] || messages.en;
   document.documentElement.lang = code;
   document.documentElement.dir = 'ltr';
-  document.title = t.appTitle;
+  document.title = t.pageTitle;
+  document.querySelector('meta[name="description"]').content = t.summary;
   language.options[0].textContent = t.auto;
   language.value = choice || 'auto';
   for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
@@ -771,9 +772,7 @@ el('printResume').onclick = () => {
 el('shareTool').onclick = async () => {
   const code = currentLang();
   const t = messages[code] || messages.en;
-  const cleanUrl = location.protocol === 'file:'
-    ? 'https://peterkuo.github.io/jp-rirekisho/?lang=' + code
-    : location.origin + location.pathname + '?lang=' + code;
+  const cleanUrl = 'https://peterkuo.github.io/jp-rirekisho/' + (code === 'ja' ? 'ja.html' : '?lang=en');
   if (navigator.share) {
     try {
       await navigator.share({ title: t.appTitle, text: t.shareText, url: cleanUrl });
@@ -904,7 +903,7 @@ function renderPreview() {
 
   // Sheet 1 Header
   const hRow = makeEl('div', 'jis-header-row');
-  hRow.append(makeEl('h1', 'jis-title', jp.sheetTitle));
+  hRow.append(makeEl('h2', 'jis-title', jp.sheetTitle));
   hRow.append(makeEl('div', 'jis-date', formatHeaderDate(state.resumeDate, state.era, 'ja') || '　　年　　月　　日 現在'));
   s1.append(hRow);
 

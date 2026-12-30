@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ja" data-region="JP">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="ブラウザで履歴書を作成。生年月日から入学・卒業年の目安を計算し、証明写真を切り抜けます。A4・B5で印刷、PDF保存に対応。入力内容と写真はブラウザ内に保存されます。">
+  <title>履歴書作成｜A4・B5で印刷・PDF保存、学歴の入学年を計算</title>
+  <!-- web:head -->
+  <link rel="canonical" href="https://peterkuo.github.io/jp-rirekisho/ja.html">
+  <link rel="alternate" hreflang="ja" href="https://peterkuo.github.io/jp-rirekisho/ja.html">
+  <link rel="alternate" hreflang="en" href="https://peterkuo.github.io/jp-rirekisho/">
+  <link rel="alternate" hreflang="x-default" href="https://peterkuo.github.io/jp-rirekisho/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://peterkuo.github.io/jp-rirekisho/ja.html">
+  <meta property="og:title" content="履歴書作成｜A4・B5で印刷・PDF保存、学歴の入学年を計算">
+  <meta property="og:description" content="ブラウザで履歴書を作成。生年月日から入学・卒業年の目安を計算し、証明写真を切り抜けます。A4・B5で印刷、PDF保存に対応。入力内容と写真はブラウザ内に保存されます。">
+  <meta property="og:image" content="https://peterkuo.github.io/jp-rirekisho/icons/app-512.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./wareki.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+  <style id="printPageStyle">@page { size: A4 portrait; margin: 10mm; }</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorText">An unexpected error occurred.</span>
+    <button id="errorReset" type="button">Reset &amp; Reload</button>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar no-print">
+      <div class="brand">
+        <h1 data-text="appTitle">履歴書作成</h1>
+        <span class="version-line" dir="ltr">
+          <small id="version"></small><small class="beta-tag"> · Beta</small><small class="byline"> by TaiOne</small>
+        </span>
+      </div>
+      <div class="topbar-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <p class="seo-summary no-print" data-text="summary">ブラウザで履歴書を作成。生年月日から入学・卒業年の目安を計算し、証明写真を切り抜けます。A4・B5で印刷、PDF保存に対応。入力内容と写真はブラウザ内に保存されます。</p>
+    <div class="toolbar no-print" role="region" aria-label="Document Controls">
+      <div class="toolbar-group">
+        <div class="segmented" role="group" aria-label="Paper size">
+          <button id="paperA4" type="button" class="seg-btn active" aria-pressed="true">A4</button>
+          <button id="paperB5" type="button" class="seg-btn" aria-pressed="false">B5</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Era mode">
+          <button id="eraWareki" type="button" class="seg-btn active" data-text="eraWareki" aria-pressed="true">和暦</button>
+          <button id="eraSeireki" type="button" class="seg-btn" data-text="eraSeireki" aria-pressed="false">西暦</button>
+        </div>
+      </div>
+
+      <div class="mobile-tabs segmented" role="tablist" aria-label="View mode">
+        <button id="tabEdit" type="button" role="tab" class="seg-btn active" aria-selected="true" data-text="tabEdit">入力・和暦計算</button>
+        <button id="tabPreview" type="button" role="tab" class="seg-btn" aria-selected="false" data-text="tabPreview">プレビュー</button>
+      </div>
+
+      <div class="toolbar-actions">
+        <button id="printResume" type="button" class="btn-primary">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+          <span data-text="printBtn">印刷 / PDF保存</span>
+        </button>
+      </div>
+    </div>
+
+    <main class="workspace" id="workspace" data-view="edit">
+      <section class="editor-pane no-print" id="editorPane" aria-label="Resume Editor">
+        <div class="privacy-strip">
+          <svg class="strip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5.25 3.4 10.15 8 11.5 4.6-1.35 8-6.25 8-11.5V5l-8-3z"/></svg>
+          <span data-text="privacyTag">完全ローカル処理・アップロードなし</span>
+        </div>
+
+        <details class="card" open>
+          <summary class="card-title" data-text="secBasic">基本情報・証明写真</summary>
+          <div class="card-body">
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblResumeDate">作成日（現在日付）</span>
+                <div class="inline-input">
+                  <input id="resumeDate" type="date">
+                  <button id="btnToday" type="button" class="btn-mini" data-text="btnToday">今日</button>
+                </div>
+              </label>
+              <label class="field">
+                <span data-text="lblGender">性別（任意）</span>
+                <select id="gender">
+                  <option value="" data-text="optGenderNone">未記入</option>
+                  <option value="男" data-text="optGenderMale">男</option>
+                  <option value="女" data-text="optGenderFemale">女</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblFurigana">ふりがな（氏名）</span>
+                <input id="furigana" type="text" autocomplete="off" placeholder="やまだ たろう">
+              </label>
+              <label class="field">
+                <span data-text="lblFullName">氏名</span>
+                <input id="fullName" type="text" autocomplete="off" placeholder="山田 太郎">
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblBirthDate">生年月日</span>
+                <input id="birthDate" type="date">
+              </label>
+              <div class="field">
+                <span class="field-label-spacer">&nbsp;</span>
+                <output id="birthSummary" class="mono-pill" aria-live="polite">—</output>
+              </div>
+            </div>
+
+            <div class="photo-box-editor">
+              <div class="photo-meta">
+                <span class="field-label" data-text="lblPhoto">証明写真（30×40mm・端末内のみ）</span>
+                <p class="hint" data-text="photoHint">画像はブラウザ内だけで3:4に整形保存され、外部へ送信されません。</p>
+                <div class="photo-actions">
+                  <label class="btn-secondary file-btn" for="photoInput">
+                    <span data-text="btnChoosePhoto">写真を選択</span>
+                  </label>
+                  <input id="photoInput" type="file" accept="image/*" hidden>
+                  <select id="photoCrop" aria-label="Framing">
+                    <option value="center" data-text="optCropCenter">中央</option>
+                    <option value="top" data-text="optCropTop">顔上寄せ</option>
+                  </select>
+                  <button id="removePhoto" type="button" class="btn-ghost" data-text="btnRemovePhoto" hidden>写真を外す</button>
+                </div>
+              </div>
+              <div class="photo-thumb" id="editorPhotoThumb">
+                <img id="editorPhotoImg" alt="ID Photo Preview" hidden>
+                <span id="editorPhotoPlaceholder">30×40</span>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label class="field field-narrow">
+                <span data-text="lblPostal">郵便番号</span>
+                <input id="postalCode" type="text" inputmode="numeric" autocomplete="off" placeholder="150-0001">
+              </label>
+              <label class="field">
+                <span data-text="lblAddrFuri">ふりがな（現住所）</span>
+                <input id="addressFurigana" type="text" autocomplete="off" placeholder="とうきょうとしぶやくじんぐうまえ">
+              </label>
+            </div>
+
+            <label class="field">
+              <span data-text="lblAddress">現住所</span>
+              <input id="address" type="text" autocomplete="off" placeholder="東京都渋谷区神宮前1-2-3 〇〇マンション101">
+            </label>
+
+            <div class="field-row">
+              <label class="field">
+                <span data-text="lblPhone">電話番号</span>
+                <input id="phone" type="tel" autocomplete="off" placeholder="090-1234-5678">
+              </label>
+              <label class="field">
+                <span data-text="lblEmail">メールアドレス</span>
+                <input id="email" type="email" autocomplete="off" placeholder="taro.yamada@example.jp">
+              </label>
+            </div>
+
+            <label class="check-row">
+              <input id="sameContact" type="checkbox" checked>
+              <span data-text="lblSameContact">連絡先は現住所と同じ（同一）</span>
+            </label>
+
+            <div id="contactFields" class="sub-box" hidden>
+              <div class="field-row">
+                <label class="field field-narrow">
+                  <span data-text="lblContactPostal">連絡先 郵便番号</span>
+                  <input id="contactPostal" type="text" inputmode="numeric" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span data-text="lblContactFuri">連絡先 ふりがな</span>
+                  <input id="contactFurigana" type="text" autocomplete="off">
+                </label>
+              </div>
+              <label class="field">
+                <span data-text="lblContactAddr">連絡先 住所</span>
+                <input id="contactAddress" type="text" autocomplete="off">
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblContactPhone">連絡先 電話</span>
+                  <input id="contactPhone" type="tel" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span data-text="lblContactEmail">連絡先 メール</span>
+                  <input id="contactEmail" type="email" autocomplete="off">
+                </label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card" open>
+          <summary class="card-title" data-text="secEduWork">学歴・職歴（和暦自動計算）</summary>
+          <div class="card-body">
+            <div class="calc-box">
+              <div class="calc-header">
+                <strong data-text="calcTitle">生年月日から学歴を自動計算</strong>
+                <span id="cohortBadge" class="cohort-badge"></span>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblEduLevel">最終学歴</span>
+                  <select id="eduLevel">
+                    <option value="highschool" data-text="optHigh">高等学校 卒業</option>
+                    <option value="vocational" data-text="optVocational">専門学校 卒業 (2年)</option>
+                    <option value="junior_college" data-text="optJunior">短期大学 卒業 (2年)</option>
+                    <option value="university" selected data-text="optUniv">大学 卒業 (4年)</option>
+                    <option value="masters" data-text="optMasters">大学院 修士修了</option>
+                  </select>
+                </label>
+                <label class="field field-narrow">
+                  <span data-text="lblRonin">浪人・留年</span>
+                  <select id="roninYears">
+                    <option value="0" data-text="optRonin0">なし (0年)</option>
+                    <option value="1" data-text="optRonin1">+1年</option>
+                    <option value="2" data-text="optRonin2">+2年</option>
+                  </select>
+                </label>
+              </div>
+              <div class="calc-footer">
+                <label class="check-row">
+                  <input id="includeElementary" type="checkbox">
+                  <span data-text="lblIncludeElem">小学校入学から入れる</span>
+                </label>
+                <button id="btnCalcEdu" type="button" class="btn-secondary" data-text="btnCalcEdu">学歴欄に自動反映</button>
+              </div>
+              <p id="calcPreviewText" class="hint mono-hint"></p>
+            </div>
+
+            <div class="list-section">
+              <div class="list-head">
+                <strong data-text="eduHeading">学歴</strong>
+                <button id="btnAddEdu" type="button" class="btn-mini" data-text="btnAddEdu">+ 学歴を追加</button>
+              </div>
+              <div id="eduRows" class="entry-rows"></div>
+            </div>
+
+            <div class="list-section">
+              <div class="list-head">
+                <strong data-text="workHeading">職歴</strong>
+                <div class="chip-row">
+                  <button id="btnWorkNone" type="button" class="btn-mini" data-text="btnWorkNone">「なし」を挿入</button>
+                  <button id="btnWorkCurrent" type="button" class="btn-mini" data-text="btnWorkCurrent">「現在に至る」を挿入</button>
+                  <button id="btnAddWork" type="button" class="btn-mini" data-text="btnAddWork">+ 職歴を追加</button>
+                </div>
+              </div>
+              <div id="workRows" class="entry-rows"></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary class="card-title" data-text="secLicenses">免許・資格</summary>
+          <div class="card-body">
+            <div class="list-head">
+              <div class="chip-row">
+                <button id="btnLicDrive" type="button" class="btn-mini" data-preset="普通自動車第一種運転免許 取得">普通自動車免許</button>
+                <button id="btnLicToeic" type="button" class="btn-mini" data-preset="TOEIC 公開テスト 〇〇〇点 取得">TOEIC</button>
+                <button id="btnLicJlpt" type="button" class="btn-mini" data-preset="日本語能力試験 N1 合格">JLPT N1</button>
+              </div>
+              <button id="btnAddLicense" type="button" class="btn-mini" data-text="btnAddLicense">+ 資格を追加</button>
+            </div>
+            <div id="licenseRows" class="entry-rows"></div>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary class="card-title" data-text="secPrWishes">志望動機・自己PR・本人希望</summary>
+          <div class="card-body">
+            <label class="field">
+              <span data-text="lblMotivation">志望動機・特技・好きな学科・アピールポイントなど</span>
+              <textarea id="motivation" rows="5"></textarea>
+            </label>
+
+            <div class="field">
+              <div class="list-head">
+                <span class="field-label" data-text="lblWishes">本人希望記入欄（給料・職種・勤務時間・勤務地など）</span>
+                <button id="btnWishDefault" type="button" class="btn-mini" data-text="btnWishDefault">「貴社規定に従います」を挿入</button>
+              </div>
+              <textarea id="wishes" rows="3"></textarea>
+            </div>
+
+            <label class="check-row">
+              <input id="showExtraBoxes" type="checkbox">
+              <span data-text="lblShowExtra">通勤時間・扶養家族欄を表示</span>
+            </label>
+
+            <div id="extraFields" class="sub-box" hidden>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblCommute">通勤時間</span>
+                  <input id="commuteTime" type="text" placeholder="約 0 時間 45 分">
+                </label>
+                <label class="field field-narrow">
+                  <span data-text="lblDependents">扶養家族数（配偶者を除く）</span>
+                  <input id="dependents" type="number" min="0" max="20" placeholder="0">
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span data-text="lblSpouse">配偶者</span>
+                  <select id="spouse">
+                    <option value="" data-text="optUnset">未記入</option>
+                    <option value="有" data-text="optYes">有</option>
+                    <option value="無" data-text="optNo">無</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-text="lblSpouseDep">配偶者の扶養義務</span>
+                  <select id="spouseDependent">
+                    <option value="" data-text="optUnset">未記入</option>
+                    <option value="有" data-text="optYes">有</option>
+                    <option value="無" data-text="optNo">無</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div class="editor-footer-actions" role="region" aria-label="Data Management">
+          <span class="editor-footer-label" data-text="dataActionsTitle">データ管理</span>
+          <div class="editor-footer-btns">
+            <button id="loadSample" type="button" class="btn-secondary" data-text="sample">サンプル読込</button>
+            <button id="clearAll" type="button" class="btn-danger" data-text="clear">クリア</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="preview-pane" id="previewPane" aria-label="Resume Print Preview">
+        <div id="overflowAlert" class="overflow-alert no-print" role="status" aria-live="polite" hidden></div>
+        <div class="sheet-wrap" id="sheetWrap" data-paper="A4">
+          <article class="jis-sheet" id="sheet1" aria-label="Page 1"></article>
+          <article class="jis-sheet" id="sheet2" aria-label="Page 2"></article>
+        </div>
+
+        <aside class="disclaimer-box no-print" aria-label="Disclaimer">
+          <strong data-text="disclaimerTitle">参考作成・試算に関するご注意</strong>
+          <p data-text="disclaimerBody">本ツールはブラウザ内のみで動作する参考作成・学年試算ツールであり、公式の証明や法的な意見を提供するものではありません（僅供本機試算參考，非正式法律／稅務意見）。提出先企業の指定様式がある場合はそちらを優先してください。参考資料：厚生労働省「新たな履歴書様式例」（2021年4月）、学校教育法（4月2日〜4月1日学年区切り）、元号を改める政令（昭和・平成・令和）。</p>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <div class="mobile-bottom-bar no-print" role="region" aria-label="Quick Actions">
+    <button id="mobileToggleView" type="button" class="btn-secondary" data-text="tabPreview">プレビュー</button>
+    <button id="mobilePrintBtn" type="button" class="btn-primary">
+      <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+      <span data-text="printBtn">印刷 / PDF保存</span>
+    </button>
+  </div>
+
+  <div id="toast" class="toast no-print" role="status" aria-live="polite" popover="manual" hidden>
+    <span id="toastMsg"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>元に戻す</button>
+  </div>
+
+  <dialog aria-labelledby="guide" class="no-print">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">使い方</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="dialog-share">
+      <button id="shareTool" type="button" class="btn-secondary full-width">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+        <span data-text="shareBtn">このツールを共有</span>
+      </button>
+    </div>
+
+    <div class="help-sections">
+      <p data-html="helpIntro"></p>
+      <p data-html="helpWareki"></p>
+      <p data-html="helpPrint"></p>
+      <p data-html="helpRegion"></p>
+    </div>
+
+    <div class="help-disclaimer">
+      <h3 data-text="disclaimerTitle">参考作成・試算に関するご注意</h3>
+      <p data-text="disclaimerBody">本ツールはブラウザ内のみで動作する参考作成・学年試算ツールであり、公式の証明や法的な意見を提供するものではありません（僅供本機試算參考，非正式法律／稅務意見）。提出先企業の指定様式がある場合はそちらを優先してください。参考資料：厚生労働省「新たな履歴書様式例」（2021年4月）、学校教育法（4月2日〜4月1日学年区切り）、元号を改める政令（昭和・平成・令和）。</p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>更新を確認してインストール</button>
+    <p data-text="browserUpdates">ブラウザでは開くたびに更新を確認します。</p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="jp-rirekisho.html">
+      <span data-text="download">オフライン版 HTML を保存</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp">現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。</p>
+    <details id="versions">
+      <summary data-text="pastTitle">バージョン履歴</summary>
+      <div class="current-version"><span data-text="pastCurrent">現在のバージョン</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint">旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。</p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>すべてのバージョンを表示</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple">Safari で「共有」→「ホーム画面に追加」→「追加」。</p>
+    <h3>Android</h3>
+    <p data-text="installAndroid">Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。</p>
+    <p><a href="https://peterkuo.github.io/jp-rirekisho/ja.html" lang="ja">日本語</a> · <a href="https://peterkuo.github.io/jp-rirekisho/?lang=en" lang="en">English</a></p>
+    <p><a href="https://peterkuo.github.io/webApps/about/jp-rirekisho/" lang="en">About this tool</a> · <a href="https://peterkuo.github.io/webApps/about/zh-tw/jp-rirekisho/" lang="zh-TW">工具介紹</a> · <a href="https://peterkuo.github.io/webApps/about/ja/jp-rirekisho/" lang="ja">使い方</a></p>
+    <p><a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">TaiOne のほかのアプリ</a></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author">TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。</p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=jp-rirekisho&amp;lang=ja" target="_blank" rel="noopener noreferrer" data-text="feedback">不具合報告・ご提案・リクエスト</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>

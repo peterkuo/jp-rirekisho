@@ -1,8 +1,8 @@
-# JIS Resume (Japan) (`jp-rirekisho`)
+# Japanese Resume Builder (`jp-rirekisho`)
 
-> **Region-specific (JP · Class A)**: Designed specifically for Japanese JIS A4/B5 *Rirekisho* (履歴書) conventions.
+> **Region-specific (JP · Class A)**: Designed specifically for Japanese A4/B5 *Rirekisho* (履歴書) conventions. Check the employer’s requirements. This is an independent layout, not an official template.
 
-An offline, zero-upload Japanese JIS A4/B5 resume builder with automatic Western-to-Wareki (令和 / 平成 / 昭和) education timeline calculation, browser-local 30×40 mm ID photo cropping, and clean print/PDF export. Zero signup, zero recruiter data harvesting.
+An offline, zero-upload Japanese A4/B5 resume builder with automatic Western-to-Wareki (令和 / 平成 / 昭和) education timeline calculation, browser-local 30×40 mm ID photo cropping, and clean print/PDF export. Zero signup, zero recruiter data harvesting.
 
 - **Official Website**: <https://peterkuo.github.io/jp-rirekisho/>
 - **Public App Directory**: <https://peterkuo.github.io/webApps/>
@@ -10,11 +10,11 @@ An offline, zero-upload Japanese JIS A4/B5 resume builder with automatic Western
 ## Key Features
 
 - **100% Local & Zero Upload**: All form text and ID photos are processed and stored strictly inside your browser (`localStorage` + local `<canvas>` 3:4 photo cropping). Nothing is ever uploaded.
-- **JIS A4 & B5 Print Layouts**: Toggle between A4 (`210×297 mm`) and B5 (`182×257 mm`) proportions with clean print CSS (`@page` sized automatically) for crisp PDF export via browser Print → Save as PDF.
+- **A4 & B5 Print Layouts**: Toggle between A4 (`210×297 mm`) and B5 (`182×257 mm`) proportions with clean print CSS (`@page` sized automatically) for crisp PDF export via browser Print → Save as PDF.
 - **Auto Western ⇄ Wareki & School-Year Calculator**:
   - Calculates Japanese school entrance and graduation years from your Date of Birth using Japan's **April 2 – April 1** School Education Act cohort rule (including *Hayaumare* 早生まれ detection) and optional gap/repeat years (*ronin*).
   - Supports instant switching between **Wareki (和暦: 令和 / 平成 / 昭和)** and **Western (西暦)** across the entire resume, with exact era transition handling (e.g., April 2019 = 平成31, May 2019 = 令和元).
-- **MHLW 2021 & Classic JIS Support**: Optional gender field by default (following MHLW's 2021 recommended template), plus an optional toggle for classic commute time, dependents, and spouse fields.
+- **MHLW 2021 & Classic Support**: Optional gender field by default (following MHLW's 2021 recommended template), plus an optional toggle for classic commute time, dependents, and spouse fields.
 - **Disclaimer**: Local reference and calculation tool only; not formal legal or official submission advice. Always follow employer-specified templates when provided.
 
 ## Languages

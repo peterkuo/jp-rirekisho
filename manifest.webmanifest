@@ -1,6 +1,6 @@
 {
-  "name": "JIS Resume (Japan)",
-  "short_name": "JIS履歴書",
+  "name": "履歴書作成",
+  "short_name": "履歴書",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
